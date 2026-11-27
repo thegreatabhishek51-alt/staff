@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StaffFlow Pro — Outlet & Candidate Operations CRM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+
+        /* Custom Blinking Animation for Active Outlet Arrival Pings (#11) */
+        @keyframes pulsePingBorder {
+            0%, 100% {
+                border-color: #ef4444;
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5);
+                background-color: #fef2f2;
+            }
+            50% {
+                border-color: #f97316;
+                box-shadow: 0 0 0 8px rgba(239, 68, 68, 0);
+                background-color: #fff7ed;
+            }
+        }
+
+        .outlet-ping-blink {
+            animation: pulsePingBorder 1.4s infinite ease-in-out;
+            border-width: 2px !important;
+        }
+
+        @keyframes dotBlink {
+            0%, 100% { opacity: 1; transform: scale(1.15); }
+            50% { opacity: 0.25; transform: scale(0.85); }
+        }
+
+        .live-dot-blink {
+            animation: dotBlink 1s infinite ease-in-out;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-emerald-400 flex items-center justify-center shadow-md">
+                    <i class="fa-solid fa-people-arrows text-white text-lg"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg tracking-tight leading-none">StaffFlow <span class="text-emerald-400">CRM</span></h1>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Hospitality & Outlet Placement Engine</p>
+                </div>
+            </div>
+
+            <!-- Live Ping Counter & Notifications (#11, #12) -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="openAiModal()" class="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-md transition-all active:scale-95">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                    <span>AI Quick Entry</span>
+                </button>
+
+                <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
+                    <i class="fa-solid fa-bell text-base"></i>
+                    <span id="notifBadge" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">3</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Sub-Navigation Tabs -->
+        <div class="bg-slate-800/80 border-t border-slate-700/70 overflow-x-auto">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center gap-1 sm:gap-2 py-2 text-xs sm:text-sm font-medium whitespace-nowrap">
+                <button onclick="switchTab('command')" id="tab-command" class="nav-tab px-3.5 py-2 rounded-xl bg-indigo-600 text-white shadow-sm flex items-center gap-2 transition">
+                    <i class="fa-solid fa-tower-broadcast"></i> Live Operations & Pings
+                </button>
+                <button onclick="switchTab('outlets')" id="tab-outlets" class="nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-store"></i> Outlets & Area Match
+                </button>
+                <button onclick="switchTab('candidates')" id="tab-candidates" class="nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-users"></i> Active Pool & Multi-Assign
+                </button>
+                <button onclick="switchTab('joined')" id="tab-joined" class="nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-file-circle-check"></i> Joined Sheet & History
+                </button>
+                <button onclick="switchTab('payments')" id="tab-payments" class="nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-indian-rupee-sign"></i> Payments & Ledger
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Toast / Alert Banner Container (Replaces alert() cleanly) -->
+    <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Main Content Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+        <!-- Top KPI Summary Strip -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                    <span>Daily Active Pool</span>
+                    <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-user-check"></i></span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="kpiActiveCandidates" class="text-2xl font-extrabold text-slate-900">0</span>
+                    <span class="text-[11px] font-semibold text-emerald-600">Ready Today</span>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                    <span>Blinking Arrival Pings</span>
+                    <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-bell-concierge"></i></span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="kpiBlinkingOutlets" class="text-2xl font-extrabold text-rose-600">0</span>
+                    <span class="text-[11px] font-semibold text-rose-500">At Outlet Gate</span>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                    <span>Open Requirements</span>
+                    <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-briefcase"></i></span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="kpiOpenOutlets" class="text-2xl font-extrabold text-slate-900">0</span>
+                    <span class="text-[11px] text-slate-500">Active Outlets</span>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                    <span>Joined Sheet Total</span>
+                    <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-award"></i></span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="kpiJoinedTotal" class="text-2xl font-extrabold text-slate-900">0</span>
+                    <span class="text-[11px] font-semibold text-amber-600">Auto-Moved</span>
+                </div>
+            </div>
+
+            <div class="col-span-2 lg:col-span-1 bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+                <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                    <span>Pending Payouts</span>
+                    <span class="w-7 h-7 rounded-lg bg-purple-50 text-purple-600 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
+                </div>
+                <div class="mt-2 flex items-baseline gap-2">
+                    <span id="kpiPendingPayments" class="text-2xl font-extrabold text-slate-900">₹0</span>
+                    <span class="text-[11px] text-slate-500">Due Balance</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 1: LIVE OPERATIONS & BLINKING OUTLET PINGS (#5, #6, #11, #12)     -->
+        <!-- ===================================================================== -->
+        <div id="view-command" class="tab-view space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left 7 Cols: Active Outlet Arrival Ping Monitor (#11) -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500 live-dot-blink"></span>
+                                    Live Outlet Arrival Monitor (Ping Board)
+                                </h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Outlets blink in red/amber when a sent candidate arrives at the outlet. Acknowledge or confirm joining.</p>
+                            </div>
+                            <button onclick="openOutletModal()" class="text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white px-3 py-2 rounded-xl transition">
+                                + Add Outlet Requirement
+                            </button>
+                        </div>
+
+                        <div id="livePingOutletList" class="space-y-3">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right 5 Cols: Daily Active Candidates & Activity Log (#5, #6) -->
+                <div class="lg:col-span-5 space-y-4">
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <div class="flex items-center justify-between mb-3">
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Daily Active Candidates</h2>
+                                <p class="text-xs text-slate-500">Toggle daily check-in & ping outlet on arrival</p>
+                            </div>
+                            <button onclick="openCandidateModal()" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl transition">
+                                + Add Candidate
+                            </button>
+                        </div>
+                        <div id="dailyActiveQuickList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Active Candidate History Timeline (#6) -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                        <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
+                            Active Candidate Movement History
+                        </h3>
+                        <div id="activeHistoryFeed" class="space-y-2.5 max-h-[240px] overflow-y-auto pr-1 text-xs">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 2: OUTLETS & AREA-WISE REQUIREMENT FINDER (#1, #4, #14)           -->
+        <!-- ===================================================================== -->
+        <div id="view-outlets" class="tab-view hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Area-Wise Outlet Requirements</h2>
+                        <p class="text-xs text-slate-500">Filter instantly by City/Area & Role (e.g., "Kitchen Helper in Thane", "Mumbai", "Pune"). Completed & On-Hold outlets are color-separated.</p>
+                    </div>
+                    <button onclick="openOutletModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition self-start md:self-auto">
+                        <i class="fa-solid fa-plus mr-1"></i> New Outlet Requirement
+                    </button>
+                </div>
+
+                <!-- Smart Area + Role Filter Bar (#4) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">City / Area Filter</label>
+                        <select id="filterOutletArea" onchange="renderOutletsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="ALL">All Areas (Thane, Mumbai, Pune...)</option>
+                            <option value="Thane">Thane</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Navi Mumbai">Navi Mumbai</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Role / Position</label>
+                        <select id="filterOutletRole" onchange="renderOutletsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="ALL">All Roles</option>
+                            <option value="Kitchen Helper">Kitchen Helper</option>
+                            <option value="Tandoor Chef">Tandoor Chef</option>
+                            <option value="Steward / Waiter">Steward / Waiter</option>
+                            <option value="Housekeeping">Housekeeping</option>
+                            <option value="Delivery Rider">Delivery Rider</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Requirement Status (#14)</label>
+                        <select id="filterOutletStatus" onchange="renderOutletsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                            <option value="ALL">All Statuses</option>
+                            <option value="OPEN">Open / Active Hiring</option>
+                            <option value="HOLD">On Hold (Amber)</option>
+                            <option value="COMPLETED">Completed / Filled (Emerald)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Quick Search</label>
+                        <input type="text" id="filterOutletSearch" oninput="renderOutletsView()" placeholder="Search outlet name, locality..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    </div>
+                </div>
+
+                <!-- Quick Preset Chips (#4 examples) -->
+                <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
+                    <span class="text-[11px] font-semibold text-slate-400">Quick Find:</span>
+                    <button onclick="applyQuickOutletFilter('Thane', 'Kitchen Helper')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium px-3 py-1 rounded-full transition">Kitchen Helper in Thane</button>
+                    <button onclick="applyQuickOutletFilter('Mumbai', 'Kitchen Helper')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium px-3 py-1 rounded-full transition">Kitchen Helper in Mumbai</button>
+                    <button onclick="applyQuickOutletFilter('Pune', 'Kitchen Helper')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium px-3 py-1 rounded-full transition">Kitchen Helper in Pune</button>
+                    <button onclick="applyQuickOutletFilter('ALL', 'ALL')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 font-medium px-3 py-1 rounded-full transition">Reset Filters</button>
+                </div>
+            </div>
+
+            <!-- Open Outlets Section -->
+            <div>
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> Active / Open Requirement Outlets
+                </h3>
+                <div id="openOutletsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+
+            <!-- Separate Color-Coded Section for Completed & On-Hold Outlets (#14) -->
+            <div class="pt-4 border-t border-slate-200">
+                <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> On-Hold & Completed Requirement Outlets (Separated List)
+                </h3>
+                <div id="closedHoldOutletsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 3: CANDIDATE POOL, MULTI-OUTLET ASSIGN & SAME-NAME FIX (#2,#3,#8) -->
+        <!-- ===================================================================== -->
+        <div id="view-candidates" class="tab-view hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Active Candidate Directory & Multi-Outlet Tracker</h2>
+                        <p class="text-xs text-slate-500">Every candidate gets a unique <span class="font-semibold text-indigo-600">ID Badge + Phone + Father/Alias Tag</span> to prevent same-name confusion (#8). Assign multiple outlets & track individual statuses (#3).</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openAiModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition">
+                            <i class="fa-solid fa-robot mr-1"></i> AI Parse Text
+                        </button>
+                        <button onclick="openCandidateModal()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-user-plus mr-1"></i> Add Candidate
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Candidate Search & Duplicate Name Detector Banner -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+                    <input type="text" id="candidateSearchInput" oninput="renderCandidatesView()" placeholder="Search by Name, CND-ID, Phone, Area..." class="sm:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <select id="candidateAreaFilter" onchange="renderCandidatesView()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                        <option value="ALL">All Preferred Areas</option>
+                        <option value="Thane">Thane</option>
+                        <option value="Mumbai">Mumbai</option>
+                        <option value="Pune">Pune</option>
+                        <option value="Navi Mumbai">Navi Mumbai</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="candidatesListGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 4: JOINED CANDIDATES DATE-WISE SHEET (#7, #13)                    -->
+        <!-- ===================================================================== -->
+        <div id="view-joined" class="tab-view hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-table-list text-emerald-600"></i>
+                            Joined Candidates Sheet (Date-Wise Master Record)
+                        </h2>
+                        <p class="text-xs text-slate-500">When a candidate joins an outlet, they automatically exit the active pool and populate here with date-wise history (#13).</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="date" id="joinedDateFilter" onchange="renderJoinedView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50">
+                        <button onclick="document.getElementById('joinedDateFilter').value=''; renderJoinedView();" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl font-medium">All Dates</button>
+                        <button onclick="exportJoinedCSV()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl shadow-sm transition">
+                            <i class="fa-solid fa-file-csv mr-1"></i> Export Sheet
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto mt-4">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase">
+                                <th class="py-3 px-4 rounded-tl-xl">Join Date</th>
+                                <th class="py-3 px-4">Candidate ID & Name</th>
+                                <th class="py-3 px-4">Phone & Identifier</th>
+                                <th class="py-3 px-4">Joined Outlet & Area</th>
+                                <th class="py-3 px-4">Role</th>
+                                <th class="py-3 px-4">Agreed Salary</th>
+                                <th class="py-3 px-4 rounded-tr-xl">Placement Fee / Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="joinedSheetTableBody" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===================================================================== -->
+        <!-- TAB 5: PAYMENT MANAGEMENT & HISTORY (#9)                              -->
+        <!-- ===================================================================== -->
+        <div id="view-payments" class="tab-view hidden space-y-5">
+            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900">Payment Management & Transaction History</h2>
+                        <p class="text-xs text-slate-500">Track outlet commission invoices, candidate advance/travel payouts, and settlement history.</p>
+                    </div>
+                    <button onclick="openPaymentModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-sm transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Record New Payment
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto mt-4">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-xs uppercase">
+                                <th class="py-3 px-4 rounded-tl-xl">Date & TXN ID</th>
+                                <th class="py-3 px-4">Party (Candidate / Outlet)</th>
+                                <th class="py-3 px-4">Type</th>
+                                <th class="py-3 px-4">Amount</th>
+                                <th class="py-3 px-4">Mode / Notes</th>
+                                <th class="py-3 px-4">Status</th>
+                                <th class="py-3 px-4 rounded-tr-xl text-right">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsTableBody" class="divide-y divide-slate-100">
+                            <!-- Populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- NOTIFICATION DRAWER (#12)                                                 -->
+    <!-- ========================================================================= -->
+    <div id="notificationDrawer" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden justify-end">
+        <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-bell text-amber-400"></i>
+                    <h3 class="font-bold text-base">Live Candidate & Outlet Alerts</h3>
+                </div>
+                <button onclick="toggleNotifications()" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-3 bg-slate-50 border-b border-slate-200 flex justify-between items-center text-xs">
+                <span class="text-slate-500 font-medium">Real-time arrival & requirement updates</span>
+                <button onclick="markAllNotificationsRead()" class="text-indigo-600 font-semibold hover:underline">Mark all read</button>
+            </div>
+            <div id="notificationList" class="flex-1 overflow-y-auto p-4 space-y-3">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- AI SMART CANDIDATE ENTRY MODAL (#10)                                      -->
+    <!-- ========================================================================= -->
+    <div id="aiEntryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200">
+            <div class="bg-gradient-to-r from-indigo-600 to-violet-600 p-4 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
+                    <h3 class="font-bold text-base">AI Candidate Entry Tool (Voice / WhatsApp Paste)</h3>
+                </div>
+                <button onclick="closeModal('aiEntryModal')" class="text-white/80 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-600 leading-relaxed">
+                    Paste any raw WhatsApp message, call notes, or speak directly using your mic. Gemini AI will extract the candidate's name, unique identifier, phone, role, experience, and preferred area—and auto-match open outlets!
+                </p>
+
+                <div class="relative">
+                    <textarea id="aiRawInput" rows="4" placeholder="Example: Rahul Sharma s/o Suresh Sharma, phone 9820112233, looking for Kitchen Helper job in Thane or Mulund, 2 years experience, expected salary 14500, active today..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                    <button type="button" onclick="startVoiceDictation()" id="voiceBtn" class="absolute bottom-3 right-3 bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-600 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-microphone"></i> <span id="voiceBtnText">Dictate Call</span>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <span class="text-[11px] text-slate-400">Try sample:</span>
+                    <button type="button" onclick="fillSampleAiPrompt()" class="text-[11px] text-indigo-600 hover:underline font-medium">Load Sample Call Transcript</button>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button onclick="closeModal('aiEntryModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button id="aiParseSubmitBtn" onclick="processAiCandidateEntry()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md flex items-center gap-2 transition">
+                        <i class="fa-solid fa-bolt text-amber-300"></i> Extract & Save Candidate
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- ADD / EDIT CANDIDATE MODAL (#2, #8)                                       -->
+    <!-- ========================================================================= -->
+    <div id="candidateModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Register New Candidate</h3>
+                <button onclick="closeModal('candidateModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveManualCandidate(event)" class="p-5 space-y-3.5 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Full Name *</label>
+                        <input type="text" id="candName" required placeholder="e.g., Rahul Sharma" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Unique Identifier (Father / Native / Tag) *</label>
+                        <input type="text" id="candTag" required placeholder="e.g., S/O Mahesh • UP" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <span class="text-[10px] text-slate-400">Prevents same-name confusion</span>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Phone Number *</label>
+                        <input type="tel" id="candPhone" required placeholder="e.g., 9876543210" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Primary Role *</label>
+                        <select id="candRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Kitchen Helper">Kitchen Helper</option>
+                            <option value="Tandoor Chef">Tandoor Chef</option>
+                            <option value="Steward / Waiter">Steward / Waiter</option>
+                            <option value="Housekeeping">Housekeeping</option>
+                            <option value="Delivery Rider">Delivery Rider</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Preferred City / Area *</label>
+                        <select id="candArea" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Thane">Thane</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Navi Mumbai">Navi Mumbai</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Expected Salary (₹/mo)</label>
+                        <input type="number" id="candSalary" value="14000" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="candActiveToday" checked class="w-4 h-4 rounded text-indigo-600">
+                    <label for="candActiveToday" class="text-xs font-medium text-slate-700">Mark as Daily Active Today (Ready for trial/interview)</label>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('candidateModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white">Save Candidate</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MULTI-OUTLET ASSIGNMENT MODAL (#3)                                        -->
+    <!-- ========================================================================= -->
+    <div id="multiAssignModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Multi-Outlet Assignment Manager</h3>
+                    <p id="assignModalSubtitle" class="text-xs text-slate-300"></p>
+                </div>
+                <button onclick="closeModal('multiAssignModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-slate-600">Assign this candidate to one or more open outlets simultaneously, track trial status per outlet, or ping the outlet when they arrive.</p>
+                <div id="assignOutletsChecklist" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+                    <!-- Populated dynamically -->
+                </div>
+                <div class="flex justify-end pt-3 border-t border-slate-100">
+                    <button onclick="closeModal('multiAssignModal')" class="px-5 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Done</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- ADD OUTLET REQUIREMENT MODAL (#1, #4, #14)                                -->
+    <!-- ========================================================================= -->
+    <div id="outletModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Add New Outlet Requirement</h3>
+                <button onclick="closeModal('outletModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveNewOutlet(event)" class="p-5 space-y-3.5 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Outlet / Brand Name *</label>
+                    <input type="text" id="outName" required placeholder="e.g., Spice Route Kitchen - Viviana" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">City / Region *</label>
+                        <select id="outCity" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Thane">Thane</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Navi Mumbai">Navi Mumbai</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Specific Locality *</label>
+                        <input type="text" id="outLocality" required placeholder="e.g., Majiwada / Andheri West" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Role Needed *</label>
+                        <select id="outRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Kitchen Helper">Kitchen Helper</option>
+                            <option value="Tandoor Chef">Tandoor Chef</option>
+                            <option value="Steward / Waiter">Steward / Waiter</option>
+                            <option value="Housekeeping">Housekeeping</option>
+                            <option value="Delivery Rider">Delivery Rider</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Openings *</label>
+                        <input type="number" id="outOpenings" min="1" value="2" required class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Salary Offer (₹)</label>
+                        <input type="number" id="outSalary" value="15000" required class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Manager Contact</label>
+                    <input type="text" id="outManager" placeholder="e.g., Mr. Kulkarni (9819001122)" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('outletModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">Create Requirement</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- RECORD PAYMENT MODAL (#9)                                                 -->
+    <!-- ========================================================================= -->
+    <div id="paymentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Record Payment Entry</h3>
+                <button onclick="closeModal('paymentModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveNewPayment(event)" class="p-5 space-y-3.5 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Party Name (Outlet or Candidate) *</label>
+                    <input type="text" id="payParty" required placeholder="e.g., Urban Tadka Thane / Rahul Sharma" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Transaction Type</label>
+                        <select id="payType" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Outlet Commission">Outlet Commission</option>
+                            <option value="Candidate Advance">Candidate Advance</option>
+                            <option value="Travel Allowance">Travel Allowance</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₹) *</label>
+                        <input type="number" id="payAmount" required min="1" placeholder="3500" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Status</label>
+                        <select id="payStatus" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="PAID">Paid / Settled</option>
+                            <option value="PENDING">Pending</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Mode / Note</label>
+                        <input type="text" id="payNote" placeholder="UPI / NEFT / Cash" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('paymentModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">Save Entry</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. INITIAL OPERATIONAL DATA STATE (Covers all 14 requirements)
+        // =========================================================================
+        const todayStr = new Date().toISOString().split('T')[0];
+
+        let state = {
+            outlets: [
+                {
+                    id: 'OUT-101',
+                    name: 'Urban Tadka Bistro',
+                    city: 'Thane',
+                    locality: 'Ghodbunder Road',
+                    role: 'Kitchen Helper',
+                    openings: 3,
+                    filled: 1,
+                    salary: 14500,
+                    manager: 'Vikram Joshi (9820445511)',
+                    status: 'OPEN', // OPEN | HOLD | COMPLETED
+                    arrivalPingActive: true,
+                    arrivedCandidates: ['CND-1001']
+                },
+                {
+                    id: 'OUT-102',
+                    name: 'Coastal Curry House',
+                    city: 'Mumbai',
+                    locality: 'Andheri West',
+                    role: 'Kitchen Helper',
+                    openings: 2,
+                    filled: 0,
+                    salary: 16000,
+                    manager: 'Neha Deshmukh (9819223344)',
+                    status: 'OPEN',
+                    arrivalPingActive: false,
+                    arrivedCandidates: []
+                },
+                {
+                    id: 'OUT-103',
+                    name: 'Deccan Spice Kitchen',
+                    city: 'Pune',
+                    locality: 'Koregaon Park',
+                    role: 'Kitchen Helper',
+                    openings: 4,
+                    filled: 2,
+                    salary: 14000,
+                    manager: 'Rohan Kulkarni (9765112233)',
+                    status: 'OPEN',
+                    arrivalPingActive: true,
+                    arrivedCandidates: ['CND-1003']
+                },
+                {
+                    id: 'OUT-104',
+                    name: 'Royal Tandoor Lounge',
+                    city: 'Thane',
+                    locality: 'Naupada',
+                    role: 'Tandoor Chef',
+                    openings: 1,
+                    filled: 0,
+                    salary: 22000,
+                    manager: 'Sameer Shah (9821998877)',
+                    status: 'HOLD', // Separated in UI (#14)
+                    arrivalPingActive: false,
+                    arrivedCandidates: []
+                },
+                {
+                    id: 'OUT-105',
+                    name: 'Bandra Bay Cafe',
+                    city: 'Mumbai',
+                    locality: 'Bandra West',
+                    role: 'Steward / Waiter',
+                    openings: 2,
+                    filled: 2,
+                    salary: 17500,
+                    manager: 'Priya Nair (9920114455)',
+                    status: 'COMPLETED', // Separated in UI (#14)
+                    arrivalPingActive: false,
+                    arrivedCandidates: []
+                }
+            ],
+
+            // Active Candidates Pool (Demonstrating Same-Name Disambiguation #8 & Multi-Outlet #3)
+            candidates: [
+                {
+                    id: 'CND-1001',
+                    name: 'Rahul Sharma',
+                    uniqueTag: 'S/O Suresh • Bihar',
+                    phone: '9820112233',
+                    role: 'Kitchen Helper',
+                    area: 'Thane',
+                    salary: 14500,
+                    activeToday: true,
+                    assignments: [
+                        { outletId: 'OUT-101', status: 'ARRIVED_AT_OUTLET', updatedAt: '10:30 AM' },
+                        { outletId: 'OUT-102', status: 'BACKUP_LINED_UP', updatedAt: '09:15 AM' }
+                    ]
+                },
+                {
+                    id: 'CND-1002',
+                    name: 'Rahul Sharma',
+                    uniqueTag: 'S/O Ramesh • Nashik',
+                    phone: '9764889900',
+                    role: 'Kitchen Helper',
+                    area: 'Mumbai',
+                    salary: 16000,
+                    activeToday: true,
+                    assignments: [
+                        { outletId: 'OUT-102', status: 'SENT_FOR_TRIAL', updatedAt: '11:05 AM' }
+                    ]
+                },
+                {
+                    id: 'CND-1003',
+                    name: 'Amit Patil',
+                    uniqueTag: 'S/O Prakash • Satara',
+                    phone: '9545123456',
+                    role: 'Kitchen Helper',
+                    area: 'Pune',
+                    salary: 14000,
+                    activeToday: true,
+                    assignments: [
+                        { outletId: 'OUT-103', status: 'ARRIVED_AT_OUTLET', updatedAt: '11:40 AM' }
+                    ]
+                },
+                {
+                    id: 'CND-1004',
+                    name: 'Deepak Yadav',
+                    uniqueTag: 'S/O Vinod • Gorakhpur',
+                    phone: '9167554433',
+                    role: 'Kitchen Helper',
+                    area: 'Thane',
+                    salary: 14000,
+                    activeToday: false,
+                    assignments: []
+                }
+            ],
+
+            // Joined Candidates Date-Wise Sheet (#7, #13)
+            joinedCandidates: [
+                {
+                    joinDate: todayStr,
+                    candidateId: 'CND-0994',
+                    name: 'Suresh Verma',
+                    uniqueTag: 'S/O Mohan • Lucknow',
+                    phone: '9833001122',
+                    outletName: 'Bandra Bay Cafe',
+                    city: 'Mumbai',
+                    role: 'Steward / Waiter',
+                    salary: 17500,
+                    feeStatus: '₹4,500 Billed'
+                },
+                {
+                    joinDate: '2026-11-26',
+                    candidateId: 'CND-0989',
+                    name: 'Karan Singh',
+                    uniqueTag: 'S/O Harpal • Punjab',
+                    phone: '9811223344',
+                    outletName: 'Urban Tadka Bistro',
+                    city: 'Thane',
+                    role: 'Kitchen Helper',
+                    salary: 14500,
+                    feeStatus: '₹3,500 Paid'
+                }
+            ],
+
+            // Active Candidate Movement History (#6)
+            activeHistory: [
+                { time: '11:40 AM', text: 'Amit Patil (CND-1003) arrived at Deccan Spice Kitchen (Pune) — Ping Triggered!' },
+                { time: '11:05 AM', text: 'Rahul Sharma [S/O Ramesh] (CND-1002) sent for trial to Coastal Curry House (Mumbai).' },
+                { time: '10:30 AM', text: 'Rahul Sharma [S/O Suresh] (CND-1001) arrived at Urban Tadka Bistro (Thane) — Ping Triggered!' },
+                { time: '09:15 AM', text: 'Daily Active Check-in completed for 3 candidates.' }
+            ],
+
+            // Payments & Ledger (#9)
+            payments: [
+                {
+                    id: 'PAY-501',
+                    date: todayStr,
+                    party: 'Urban Tadka Bistro (Thane)',
+                    type: 'Outlet Commission',
+                    amount: 3500,
+                    note: 'UPI Ref #884920 - Karan Singh Joining',
+                    status: 'PAID'
+                },
+                {
+                    id: 'PAY-502',
+                    date: todayStr,
+                    party: 'Bandra Bay Cafe (Mumbai)',
+                    type: 'Outlet Commission',
+                    amount: 4500,
+                    note: 'Invoice #INV-209 - Suresh Verma Joining',
+                    status: 'PENDING'
+                },
+                {
+                    id: 'PAY-503',
+                    date: '2026-11-26',
+                    party: 'Rahul Sharma [CND-1001]',
+                    type: 'Travel Allowance',
+                    amount: 300,
+                    note: 'Cash advance for Thane trial',
+                    status: 'PAID'
+                }
+            ],
+
+            // Notification Alerts (#12)
+            notifications: [
+                {
+                    id: 'N-1',
+                    title: 'Candidate Arrived at Outlet!',
+                    desc: 'Rahul Sharma (CND-1001) reached Urban Tadka Bistro, Thane.',
+                    time: 'Just now',
+                    unread: true,
+                    type: 'PING'
+                },
+                {
+                    id: 'N-2',
+                    title: 'Candidate Arrived at Outlet!',
+                    desc: 'Amit Patil (CND-1003) reached Deccan Spice Kitchen, Pune.',
+                    time: '12 mins ago',
+                    unread: true,
+                    type: 'PING'
+                },
+                {
+                    id: 'N-3',
+                    title: 'Outlet Requirement Completed',
+                    desc: 'Bandra Bay Cafe (Mumbai) filled all 2 Steward positions.',
+                    time: '1 hr ago',
+                    unread: true,
+                    type: 'INFO'
+                }
+            ]
+        };
+
+        let activeAssignCandidateId = null;
+
+        // =========================================================================
+        // 2. CORE RENDERING & NAVIGATION
+        // =========================================================================
+        function initApp() {
+            updateKpis();
+            renderCommandCenter();
+            renderOutletsView();
+            renderCandidatesView();
+            renderJoinedView();
+            renderPaymentsView();
+            renderNotifications();
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-tab').forEach(btn => {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                btn.classList.add('text-slate-300');
+            });
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+            activeBtn.classList.remove('text-slate-300');
+
+            initApp();
+        }
+
+        function updateKpis() {
+            const activeCount = state.candidates.filter(c => c.activeToday).length;
+            const blinkingCount = state.outlets.filter(o => o.arrivalPingActive && o.status === 'OPEN').length;
+            const openOutletsCount = state.outlets.filter(o => o.status === 'OPEN').length;
+            const joinedCount = state.joinedCandidates.length;
+            const pendingSum = state.payments
+                .filter(p => p.status === 'PENDING')
+                .reduce((acc, p) => acc + Number(p.amount), 0);
+
+            document.getElementById('kpiActiveCandidates').textContent = activeCount;
+            document.getElementById('kpiBlinkingOutlets').textContent = blinkingCount;
+            document.getElementById('kpiOpenOutlets').textContent = openOutletsCount;
+            document.getElementById('kpiJoinedTotal').textContent = joinedCount;
+            document.getElementById('kpiPendingPayments').textContent = `₹${pendingSum.toLocaleString('en-IN')}`;
+
+            const unreadNotifs = state.notifications.filter(n => n.unread).length;
+            const badge = document.getElementById('notifBadge');
+            badge.textContent = unreadNotifs;
+            badge.classList.toggle('hidden', unreadNotifs === 0);
+        }
+
+        // =========================================================================
+        // 3. TAB 1: LIVE OPERATIONS, BLINKING PINGS & DAILY ACTIVE (#5, #6, #11)
+        // =========================================================================
+        function renderCommandCenter() {
+            const pingList = document.getElementById('livePingOutletList');
+            // Sort blinking outlets first so urgent arrivals stay at top
+            const activeOutlets = [...state.outlets]
+                .filter(o => o.status === 'OPEN')
+                .sort((a, b) => (b.arrivalPingActive === a.arrivalPingActive) ? 0 : b.arrivalPingActive ? 1 : -1);
+
+            if (activeOutlets.length === 0) {
+                pingList.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">No open outlets currently. Add a requirement to begin.</div>`;
+            } else {
+                pingList.innerHTML = activeOutlets.map(outlet => {
+                    const arrivedCands = state.candidates.filter(c => outlet.arrivedCandidates.includes(c.id));
+                    const isBlinking = outlet.arrivalPingActive && arrivedCands.length > 0;
+
+                    return `
+                        <div class="p-4 rounded-2xl border transition-all ${isBlinking ? 'outlet-ping-blink border-rose-500' : 'border-slate-200 bg-slate-50/60'}">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        ${isBlinking ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white uppercase tracking-wide"><i class="fa-solid fa-bell live-dot-blink"></i> Candidate Arrived!</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-700">${outlet.city}</span>`}
+                                        <span class="text-xs font-bold text-slate-400">${outlet.id}</span>
+                                    </div>
+                                    <h3 class="font-bold text-slate-900 text-sm sm:text-base mt-1">${outlet.name} <span class="text-xs font-normal text-slate-500">(${outlet.locality})</span></h3>
+                                    <p class="text-xs text-slate-600 mt-0.5">Need: <span class="font-semibold text-slate-800">${outlet.role}</span> • Filled: <span class="font-bold text-indigo-600">${outlet.filled}/${outlet.openings}</span> • ₹${outlet.salary.toLocaleString('en-IN')}/mo</p>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    ${isBlinking ? `
+                                        <button onclick="acknowledgeOutletPing('${outlet.id}')" class="text-[11px] font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 px-2.5 py-1.5 rounded-xl transition">
+                                            Acknowledge Ping
+                                        </button>
+                                    ` : ''}
+                                </div>
+                            </div>
+
+                            ${arrivedCands.length > 0 ? `
+                                <div class="mt-3 pt-3 border-t border-rose-200/80 space-y-2">
+                                    <p class="text-[11px] font-bold text-rose-700 uppercase">Waiting at Outlet for Trial / Joining:</p>
+                                    ${arrivedCands.map(cand => `
+                                        <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-rose-200 shadow-2xs">
+                                            <div>
+                                                <span class="font-bold text-xs text-slate-900">${cand.name}</span>
+                                                <span class="text-[11px] font-semibold text-indigo-600 ml-1">[${cand.id} • ${cand.uniqueTag}]</span>
+                                                <span class="text-[11px] text-slate-500 block">📞 ${cand.phone}</span>
+                                            </div>
+                                            <button onclick="confirmCandidateJoined('${cand.id}', '${outlet.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 transition">
+                                                <i class="fa-solid fa-check-double"></i> Confirm Joined & Move to Sheet
+                                            </button>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            ` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Daily Active Candidates Quick List (#5)
+            const dailyList = document.getElementById('dailyActiveQuickList');
+            dailyList.innerHTML = state.candidates.map(cand => {
+                const assignedNames = cand.assignments.map(a => {
+                    const out = state.outlets.find(o => o.id === a.outletId);
+                    return out ? `${out.name} (${out.city})` : a.outletId;
+                });
+
+                return `
+                    <div class="p-3 rounded-xl border ${cand.activeToday ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-white'} flex flex-col gap-2">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-bold text-xs text-slate-900">${cand.name}</span>
+                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${cand.id}</span>
+                                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">${cand.uniqueTag}</span>
+                                </div>
+                                <p class="text-[11px] text-slate-600 mt-0.5">${cand.role} • <span class="font-semibold">${cand.area}</span> • 📞 ${cand.phone}</p>
+                            </div>
+                            <button onclick="toggleDailyActive('${cand.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg transition ${cand.activeToday ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+                                ${cand.activeToday ? 'Active Today' : 'Off / Inactive'}
+                            </button>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60">
+                            <span class="text-[10px] text-slate-500">
+                                ${assignedNames.length ? `Assigned: <b>${assignedNames.join(', ')}</b>` : 'No outlet assigned yet'}
+                            </span>
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="openMultiAssignModal('${cand.id}')" class="text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-1 rounded-lg">
+                                    Assign / Ping Arrival
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Active Candidate History Timeline (#6)
+            const historyFeed = document.getElementById('activeHistoryFeed');
+            historyFeed.innerHTML = state.activeHistory.map(item => `
+                <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-100">
+                    <span class="text-[10px] font-bold text-indigo-600 whitespace-nowrap mt-0.5">${item.time}</span>
+                    <p class="text-slate-700 leading-snug">${item.text}</p>
+                </div>
+            `).join('');
+        }
+
+        function toggleDailyActive(candId) {
+            const cand = state.candidates.find(c => c.id === candId);
+            if (!cand) return;
+            cand.activeToday = !cand.activeToday;
+            logHistory(`${cand.name} (${cand.id}) marked as ${cand.activeToday ? 'DAILY ACTIVE' : 'INACTIVE'}.`);
+            initApp();
+            showToast(`${cand.name} is now ${cand.activeToday ? 'Active Today' : 'Inactive'}`, 'info');
+        }
+
+        function acknowledgeOutletPing(outletId) {
+            const outlet = state.outlets.find(o => o.id === outletId);
+            if (!outlet) return;
+            outlet.arrivalPingActive = false;
+            logHistory(`Acknowledged arrival ping at ${outlet.name} (${outlet.city}).`);
+            initApp();
+            showToast(`Stopped blinking alert for ${outlet.name}`, 'info');
+        }
+
+        // =========================================================================
+        // 4. TAB 2: AREA-WISE OUTLET FINDER & COMPLETED/HOLD SEPARATION (#4, #14)
+        // =========================================================================
+        function applyQuickOutletFilter(area, role) {
+            document.getElementById('filterOutletArea').value = area;
+            document.getElementById('filterOutletRole').value = role;
+            document.getElementById('filterOutletStatus').value = 'ALL';
+            document.getElementById('filterOutletSearch').value = '';
+            renderOutletsView();
+        }
+
+        function renderOutletsView() {
+            const area = document.getElementById('filterOutletArea').value;
+            const role = document.getElementById('filterOutletRole').value;
+            const status = document.getElementById('filterOutletStatus').value;
+            const search = document.getElementById('filterOutletSearch').value.toLowerCase().trim();
+
+            const filtered = state.outlets.filter(o => {
+                const matchArea = area === 'ALL' || o.city.toLowerCase() === area.toLowerCase();
+                const matchRole = role === 'ALL' || o.role.toLowerCase() === role.toLowerCase();
+                const matchStatus = status === 'ALL' || o.status === status;
+                const matchSearch = !search ||
+                    o.name.toLowerCase().includes(search) ||
+                    o.locality.toLowerCase().includes(search) ||
+                    o.city.toLowerCase().includes(search) ||
+                    o.role.toLowerCase().includes(search);
+                return matchArea && matchRole && matchStatus && matchSearch;
+            });
+
+            const openOutlets = filtered.filter(o => o.status === 'OPEN');
+            const closedOrHoldOutlets = filtered.filter(o => o.status !== 'OPEN');
+
+            const openGrid = document.getElementById('openOutletsGrid');
+            const closedGrid = document.getElementById('closedHoldOutletsGrid');
+
+            openGrid.innerHTML = openOutlets.length ? openOutlets.map(o => renderOutletCard(o)).join('') :
+                `<div class="col-span-full p-6 text-center text-xs text-slate-500 bg-white rounded-2xl border border-slate-200">No open outlets match this area/role filter.</div>`;
+
+            closedGrid.innerHTML = closedOrHoldOutlets.length ? closedOrHoldOutlets.map(o => renderOutletCard(o)).join('') :
+                `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-slate-100/70 rounded-2xl border border-dashed border-slate-300">No On-Hold or Completed outlets in this view.</div>`;
+        }
+
+        function renderOutletCard(o) {
+            // Color coding for OPEN vs HOLD vs COMPLETED (#14)
+            let cardStyle = 'bg-white border-slate-200';
+            let badgeStyle = 'bg-indigo-100 text-indigo-700';
+            let statusLabel = 'OPEN HIRING';
+
+            if (o.status === 'HOLD') {
+                cardStyle = 'bg-amber-50/90 border-amber-300';
+                badgeStyle = 'bg-amber-200 text-amber-900';
+                statusLabel = 'ON HOLD';
+            } else if (o.status === 'COMPLETED') {
+                cardStyle = 'bg-emerald-50/90 border-emerald-300';
+                badgeStyle = 'bg-emerald-200 text-emerald-900';
+                statusLabel = 'COMPLETED / FILLED';
+            }
+
+            if (o.arrivalPingActive && o.status === 'OPEN') {
+                cardStyle += ' outlet-ping-blink';
+            }
+
+            // Count matching active candidates in same area & role
+            const matchingPool = state.candidates.filter(c =>
+                c.area.toLowerCase() === o.city.toLowerCase() &&
+                c.role.toLowerCase() === o.role.toLowerCase()
+            );
+
+            return `
+                <div class="p-4 rounded-2xl border shadow-xs flex flex-col justify-between gap-3 ${cardStyle}">
+                    <div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeStyle}">${statusLabel}</span>
+                            <span class="text-xs font-bold text-slate-500">${o.city} • ${o.locality}</span>
+                        </div>
+                        <h4 class="font-bold text-base text-slate-900 mt-2">${o.name}</h4>
+                        <p class="text-xs font-semibold text-indigo-700 mt-0.5">${o.role} — ₹${o.salary.toLocaleString('en-IN')}/mo</p>
+                        <p class="text-[11px] text-slate-500 mt-1">Manager: ${o.manager || 'N/A'}</p>
+
+                        <div class="mt-3 p-2.5 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-between text-xs">
+                            <span>Positions Filled: <b>${o.filled} / ${o.openings}</b></span>
+                            <span class="text-emerald-700 font-semibold">${matchingPool.length} Area Matches</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
+                        <label class="text-[11px] font-semibold text-slate-500">Change State:</label>
+                        <select onchange="changeOutletStatus('${o.id}', this.value)" class="text-xs font-semibold rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white">
+                            <option value="OPEN" ${o.status === 'OPEN' ? 'selected' : ''}>Open</option>
+                            <option value="HOLD" ${o.status === 'HOLD' ? 'selected' : ''}>Put On Hold</option>
+                            <option value="COMPLETED" ${o.status === 'COMPLETED' ? 'selected' : ''}>Mark Completed</option>
+                        </select>
+                    </div>
+                </div>
+            `;
+        }
+
+        function changeOutletStatus(outletId, newStatus) {
+            const outlet = state.outlets.find(o => o.id === outletId);
+            if (!outlet) return;
+            outlet.status = newStatus;
+            if (newStatus !== 'OPEN') outlet.arrivalPingActive = false;
+            logHistory(`Outlet ${outlet.name} (${outlet.city}) status changed to ${newStatus}.`);
+            pushNotification(`Outlet Status Updated`, `${outlet.name} (${outlet.city}) is now marked as ${newStatus}.`, 'INFO');
+            initApp();
+            showToast(`${outlet.name} moved to ${newStatus} list`, 'success');
+        }
+
+        // =========================================================================
+        // 5. TAB 3: CANDIDATE POOL, MULTI-OUTLET ASSIGN & JOINED EXIT (#3, #8, #13)
+        // =========================================================================
+        function renderCandidatesView() {
+            const query = document.getElementById('candidateSearchInput').value.toLowerCase().trim();
+            const areaFilter = document.getElementById('candidateAreaFilter').value;
+
+            // Detect duplicate names to highlight them clearly (#8)
+            const nameCounts = {};
+            state.candidates.forEach(c => {
+                const key = c.name.toLowerCase().trim();
+                nameCounts[key] = (nameCounts[key] || 0) + 1;
+            });
+
+            const filtered = state.candidates.filter(c => {
+                const matchArea = areaFilter === 'ALL' || c.area.toLowerCase() === areaFilter.toLowerCase();
+                const matchQuery = !query ||
+                    c.name.toLowerCase().includes(query) ||
+                    c.id.toLowerCase().includes(query) ||
+                    c.uniqueTag.toLowerCase().includes(query) ||
+                    c.phone.includes(query) ||
+                    c.role.toLowerCase().includes(query);
+                return matchArea && matchQuery;
+            });
+
+            const grid = document.getElementById('candidatesListGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `<div class="col-span-full p-8 text-center text-sm text-slate-500 bg-white rounded-2xl border border-slate-200">No active candidates match your search.</div>`;
+                return;
+            }
+
+            grid.innerHTML = filtered.map(c => {
+                const isSameName = nameCounts[c.name.toLowerCase().trim()] > 1;
+
+                return `
+                    <div class="bg-white p-4 rounded-2xl border ${isSameName ? 'border-amber-300' : 'border-slate-200'} shadow-xs flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2 flex-wrap">
+                                        <span class="font-extrabold text-base text-slate-900">${c.name}</span>
+                                        <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-900 text-white">${c.id}</span>
+                                        ${isSameName ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300"><i class="fa-solid fa-triangle-exclamation"></i> Same Name Alert</span>` : ''}
+                                    </div>
+                                    <p class="text-xs font-bold text-indigo-600 mt-1">Identity Tag: ${c.uniqueTag} • 📞 ${c.phone}</p>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-xl text-[11px] font-bold ${c.activeToday ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}">
+                                    ${c.activeToday ? 'Active Today' : 'Inactive'}
+                                </span>
+                            </div>
+
+                            <div class="mt-2.5 flex flex-wrap gap-2 text-xs text-slate-600">
+                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-utensils mr-1 text-slate-400"></i>${c.role}</span>
+                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-location-dot mr-1 text-rose-500"></i>${c.area}</span>
+                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium">₹${c.salary.toLocaleString('en-IN')}/mo</span>
+                            </div>
+
+                            <!-- Multi-Outlet Assignments List (#3) -->
+                            <div class="mt-3 pt-3 border-t border-slate-100">
+                                <div class="flex items-center justify-between mb-1.5">
+                                    <span class="text-[11px] font-bold text-slate-500 uppercase">Assigned Outlets (${c.assignments.length})</span>
+                                    <button onclick="openMultiAssignModal('${c.id}')" class="text-xs font-bold text-indigo-600 hover:underline">
+                                        + Manage Multi-Outlets
+                                    </button>
+                                </div>
+                                ${c.assignments.length === 0 ? `<p class="text-xs text-slate-400 italic">Not assigned to any outlet yet.</p>` : `
+                                    <div class="space-y-1.5">
+                                        ${c.assignments.map(a => {
+                                            const out = state.outlets.find(o => o.id === a.outletId);
+                                            if (!out) return '';
+                                            return `
+                                                <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/80 text-xs">
+                                                    <div>
+                                                        <span class="font-bold text-slate-800">${out.name}</span>
+                                                        <span class="text-[11px] text-slate-500">(${out.city})</span>
+                                                        <span class="block text-[10px] font-semibold text-indigo-600">Status: ${a.status.replaceAll('_', ' ')}</span>
+                                                    </div>
+                                                    <div class="flex items-center gap-1.5">
+                                                        <button onclick="pingOutletArrival('${c.id}', '${out.id}')" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-2xs transition" title="Blink outlet card on live board">
+                                                            <i class="fa-solid fa-bell"></i> Ping Arrival
+                                                        </button>
+                                                        <button onclick="confirmCandidateJoined('${c.id}', '${out.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-2xs transition">
+                                                            Joined
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            `;
+                                        }).join('')}
+                                    </div>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openMultiAssignModal(candId) {
+            activeAssignCandidateId = candId;
+            const cand = state.candidates.find(c => c.id === candId);
+            if (!cand) return;
+
+            document.getElementById('assignModalSubtitle').textContent = `${cand.name} (${cand.id} • ${cand.uniqueTag}) — Preferred: ${cand.area}`;
+            renderMultiAssignChecklist();
+            openModal('multiAssignModal');
+        }
+
+        function renderMultiAssignChecklist() {
+            const cand = state.candidates.find(c => c.id === activeAssignCandidateId);
+            if (!cand) return;
+
+            const openOutlets = state.outlets.filter(o => o.status === 'OPEN');
+            const container = document.getElementById('assignOutletsChecklist');
+
+            container.innerHTML = openOutlets.map(out => {
+                const existing = cand.assignments.find(a => a.outletId === out.id);
+                const isAreaMatch = out.city.toLowerCase() === cand.area.toLowerCase();
+
+                return `
+                    <div class="p-3 rounded-xl border ${existing ? 'border-indigo-400 bg-indigo-50/40' : 'border-slate-200 bg-white'} flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-sm text-slate-900">${out.name}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${out.city}</span>
+                                ${isAreaMatch ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Area Match</span>` : ''}
+                            </div>
+                            <p class="text-xs text-slate-500 mt-0.5">${out.role} • ₹${out.salary.toLocaleString('en-IN')}/mo</p>
+                        </div>
+
+                        <div class="flex items-center gap-2">
+                            ${existing ? `
+                                <button onclick="pingOutletArrival('${cand.id}', '${out.id}')" class="text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl">
+                                    <i class="fa-solid fa-bell"></i> Ping Arrival
+                                </button>
+                                <button onclick="toggleOutletAssignment('${cand.id}', '${out.id}')" class="text-xs font-semibold bg-slate-200 hover:bg-slate-300 text-slate-700 px-2.5 py-1.5 rounded-xl">
+                                    Remove
+                                </button>
+                            ` : `
+                                <button onclick="toggleOutletAssignment('${cand.id}', '${out.id}')" class="text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-3.5 py-1.5 rounded-xl">
+                                    + Assign Outlet
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function toggleOutletAssignment(candId, outletId) {
+            const cand = state.candidates.find(c => c.id === candId);
+            const outlet = state.outlets.find(o => o.id === outletId);
+            if (!cand || !outlet) return;
+
+            const idx = cand.assignments.findIndex(a => a.outletId === outletId);
+            if (idx > -1) {
+                cand.assignments.splice(idx, 1);
+                outlet.arrivedCandidates = outlet.arrivedCandidates.filter(id => id !== candId);
+                if (outlet.arrivedCandidates.length === 0) outlet.arrivalPingActive = false;
+                logHistory(`Unassigned ${cand.name} (${cand.id}) from ${outlet.name}.`);
+            } else {
+                cand.assignments.push({
+                    outletId: outletId,
+                    status: 'SENT_FOR_TRIAL',
+                    updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                });
+                logHistory(`Assigned ${cand.name} (${cand.id}) to ${outlet.name} (${outlet.city}).`);
+                pushNotification('Candidate Assigned', `${cand.name} (${cand.id}) lined up for ${outlet.name}, ${outlet.city}.`, 'INFO');
+            }
+
+            renderMultiAssignChecklist();
+            initApp();
+        }
+
+        // #11: Trigger Blinking Arrival Alert on Outlet
+        function pingOutletArrival(candId, outletId) {
+            const cand = state.candidates.find(c => c.id === candId);
+            const outlet = state.outlets.find(o => o.id === outletId);
+            if (!cand || !outlet) return;
+
+            outlet.arrivalPingActive = true;
+            if (!outlet.arrivedCandidates.includes(candId)) {
+                outlet.arrivedCandidates.push(candId);
+            }
+
+            const assign = cand.assignments.find(a => a.outletId === outletId);
+            if (assign) {
+                assign.status = 'ARRIVED_AT_OUTLET';
+                assign.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            }
+
+            logHistory(`🚨 PING: ${cand.name} (${cand.id}) arrived at ${outlet.name} (${outlet.city})!`);
+            pushNotification(`🚨 Candidate Arrived at Outlet!`, `${cand.name} [${cand.uniqueTag}] reached ${outlet.name} (${outlet.city}).`, 'PING');
+
+            closeModal('multiAssignModal');
+            switchTab('command');
+            showToast(`Blinking arrival ping activated for ${outlet.name}!`, 'warning');
+        }
+
+        // #13: Joined Candidate Exits Active List & Auto-Fills Joined Sheet
+        function confirmCandidateJoined(candId, outletId) {
+            const candIndex = state.candidates.findIndex(c => c.id === candId);
+            const outlet = state.outlets.find(o => o.id === outletId);
+            if (candIndex === -1 || !outlet) return;
+
+            const cand = state.candidates[candIndex];
+
+            // 1. Add to Joined Candidates Sheet (#7, #13)
+            state.joinedCandidates.unshift({
+                joinDate: todayStr,
+                candidateId: cand.id,
+                name: cand.name,
+                uniqueTag: cand.uniqueTag,
+                phone: cand.phone,
+                outletName: outlet.name,
+                city: outlet.city,
+                role: outlet.role,
+                salary: outlet.salary,
+                feeStatus: '₹3,500 Pending Invoice'
+            });
+
+            // 2. Remove candidate from Active Pool (#13)
+            state.candidates.splice(candIndex, 1);
+
+            // 3. Clean up outlet ping & increment filled count (#14)
+            state.outlets.forEach(o => {
+                o.arrivedCandidates = o.arrivedCandidates.filter(id => id !== candId);
+                if (o.arrivedCandidates.length === 0) o.arrivalPingActive = false;
+            });
+
+            outlet.filled += 1;
+            if (outlet.filled >= outlet.openings) {
+                outlet.status = 'COMPLETED'; // Auto-moves to Completed colored section (#14)
+                pushNotification('🎉 Outlet Requirement Completed!', `${outlet.name} (${outlet.city}) has filled all ${outlet.openings} openings!`, 'INFO');
+            }
+
+            // 4. Create automatic pending commission entry in Payments (#9)
+            state.payments.unshift({
+                id: `PAY-${Math.floor(600 + Math.random() * 399)}`,
+                date: todayStr,
+                party: `${outlet.name} (${outlet.city})`,
+                type: 'Outlet Commission',
+                amount: 3500,
+                note: `Placement fee for ${cand.name} (${cand.id})`,
+                status: 'PENDING'
+            });
+
+            logHistory(`✅ JOINED: ${cand.name} (${cand.id}) joined ${outlet.name} (${outlet.city}). Moved to Joined Sheet.`);
+            pushNotification('✅ Candidate Joined & Archived', `${cand.name} exited active list and filled Joined Sheet for ${outlet.name}.`, 'INFO');
+
+            initApp();
+            showToast(`${cand.name} moved to Joined Sheet!`, 'success');
+        }
+
+        // =========================================================================
+        // 6. TAB 4 & TAB 5: JOINED SHEET & PAYMENTS (#7, #9, #13)
+        // =========================================================================
+        function renderJoinedView() {
+            const dateFilter = document.getElementById('joinedDateFilter').value;
+            const rows = state.joinedCandidates.filter(j => !dateFilter || j.joinDate === dateFilter);
+
+            const tbody = document.getElementById('joinedSheetTableBody');
+            if (rows.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No joined candidates recorded for the selected date.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = rows.map(j => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${j.joinDate}</td>
+                    <td class="py-3 px-4">
+                        <span class="font-bold text-slate-900">${j.name}</span>
+                        <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">${j.candidateId}</span>
+                    </td>
+                    <td class="py-3 px-4 text-xs text-slate-600">
+                        <span class="font-semibold text-indigo-600 block">${j.uniqueTag}</span>
+                        <span>📞 ${j.phone}</span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="font-semibold text-slate-800">${j.outletName}</span>
+                        <span class="block text-xs text-slate-500">${j.city}</span>
+                    </td>
+                    <td class="py-3 px-4 text-xs font-medium text-slate-700">${j.role}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">₹${Number(j.salary).toLocaleString('en-IN')}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">${j.feeStatus}</span>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function exportJoinedCSV() {
+            const headers = ['Join Date', 'Candidate ID', 'Name', 'Identifier Tag', 'Phone', 'Outlet', 'City', 'Role', 'Salary', 'Fee Status'];
+            const lines = [headers.join(',')];
+            state.joinedCandidates.forEach(j => {
+                lines.push([
+                    j.joinDate, j.candidateId, `"${j.name}"`, `"${j.uniqueTag}"`,
+                    j.phone, `"${j.outletName}"`, j.city, `"${j.role}"`, j.salary, `"${j.feeStatus}"`
+                ].join(','));
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Joined_Candidates_Sheet_${todayStr}.csv`;
+            a.click();
+            showToast('Joined Candidates CSV exported!', 'success');
+        }
+
+        function renderPaymentsView() {
+            const tbody = document.getElementById('paymentsTableBody');
+            tbody.innerHTML = state.payments.map(p => `
+                <tr class="hover:bg-slate-50 transition">
+                    <td class="py-3 px-4 whitespace-nowrap">
+                        <span class="font-bold text-slate-800 block">${p.date}</span>
+                        <span class="text-[11px] text-slate-400">${p.id}</span>
+                    </td>
+                    <td class="py-3 px-4 font-semibold text-slate-900">${p.party}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${p.type}</td>
+                    <td class="py-3 px-4 font-extrabold text-slate-900">₹${Number(p.amount).toLocaleString('en-IN')}</td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${p.note}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${p.status === 'PAID' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                            ${p.status}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-right">
+                        ${p.status === 'PENDING' ? `
+                            <button onclick="markPaymentPaid('${p.id}')" class="text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-xl transition">
+                                Mark Paid
+                            </button>
+                        ` : `<span class="text-xs text-slate-400 font-medium">Settled</span>`}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function markPaymentPaid(payId) {
+            const pay = state.payments.find(p => p.id === payId);
+            if (!pay) return;
+            pay.status = 'PAID';
+            initApp();
+            showToast(`Payment ${pay.id} marked as PAID`, 'success');
+        }
+
+        // =========================================================================
+        // 7. GEMINI AI CANDIDATE ENTRY TOOL (#10)
+        // =========================================================================
+        function openAiModal() {
+            openModal('aiEntryModal');
+        }
+
+        function fillSampleAiPrompt() {
+            document.getElementById('aiRawInput').value =
+                "Call from Manoj Tiwari, father name Dinesh Tiwari, mobile 9892114477. Looking for Kitchen Helper job in Thane or Mulund area. 3 years hotel experience, expected salary 15000, ready to join today.";
+        }
+
+        function startVoiceDictation() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Speech recognition is not supported in this browser. Please paste text.', 'warning');
+                return;
+            }
+            const recognition = new SpeechRecognition();
+            recognition.lang = 'en-IN';
+            const btnText = document.getElementById('voiceBtnText');
+            btnText.textContent = 'Listening...';
+
+            recognition.onresult = (event) => {
+                const transcript = event.results[0][0].transcript;
+                const box = document.getElementById('aiRawInput');
+                box.value = (box.value ? box.value + ' ' : '') + transcript;
+                btnText.textContent = 'Dictate Call';
+            };
+            recognition.onerror = () => {
+                btnText.textContent = 'Dictate Call';
+                showToast('Could not capture voice. Please type or paste notes.', 'warning');
+            };
+            recognition.onend = () => {
+                btnText.textContent = 'Dictate Call';
+            };
+            recognition.start();
+        }
+
+        async function processAiCandidateEntry() {
+            const rawText = document.getElementById('aiRawInput').value.trim();
+            if (!rawText) {
+                showToast('Please enter or dictate candidate details first.', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('aiParseSubmitBtn');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI Extracting...`;
+
+            try {
+                const extracted = await callGeminiCandidateExtractor(rawText);
+                const newId = `CND-${Math.floor(1005 + Math.random() * 8990)}`;
+
+                // Auto-match open outlet in same city & role
+                const matchedOutlet = state.outlets.find(o =>
+                    o.status === 'OPEN' &&
+                    o.city.toLowerCase() === (extracted.area || 'Thane').toLowerCase() &&
+                    o.role.toLowerCase() === (extracted.role || 'Kitchen Helper').toLowerCase()
+                );
+
+                const newCand = {
+                    id: newId,
+                    name: extracted.name || 'New Candidate',
+                    uniqueTag: extracted.uniqueTag || 'Verified via AI Call',
+                    phone: extracted.phone || '9800000000',
+                    role: extracted.role || 'Kitchen Helper',
+                    area: extracted.area || 'Thane',
+                    salary: Number(extracted.salary) || 14500,
+                    activeToday: true,
+                    assignments: matchedOutlet ? [{
+                        outletId: matchedOutlet.id,
+                        status: 'AI_AUTO_MATCHED',
+                        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                    }] : []
+                };
+
+                state.candidates.unshift(newCand);
+                logHistory(`🤖 AI Entry: Added ${newCand.name} (${newCand.id}) for ${newCand.role} in ${newCand.area}${matchedOutlet ? ` & auto-matched to ${matchedOutlet.name}` : ''}.`);
+                pushNotification('🤖 AI Candidate Added', `${newCand.name} (${newCand.uniqueTag}) added${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}.`, 'INFO');
+
+                document.getElementById('aiRawInput').value = '';
+                closeModal('aiEntryModal');
+                initApp();
+                showToast(`AI added ${newCand.name} (${newCand.id})${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}!`, 'success');
+            } catch (err) {
+                // Fallback local regex parser if API is offline/rate-limited
+                const fallbackCand = localFallbackParser(rawText);
+                state.candidates.unshift(fallbackCand);
+                closeModal('aiEntryModal');
+                initApp();
+                showToast(`Candidate ${fallbackCand.name} added via Smart Parser!`, 'success');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function callGeminiCandidateExtractor(text) {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: `Extract hospitality staffing candidate fields from this raw call/message text: "${text}".
+                        Normalize city/area to one of: Thane, Mumbai, Pune, Navi Mumbai.
+                        Normalize role to one of: Kitchen Helper, Tandoor Chef, Steward / Waiter, Housekeeping, Delivery Rider.
+                        Create a concise uniqueTag (like father's name, native place, or experience) so same-name candidates never confuse recruiters.`
+                    }]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            name: { type: "STRING" },
+                            uniqueTag: { type: "STRING" },
+                            phone: { type: "STRING" },
+                            role: { type: "STRING" },
+                            area: { type: "STRING" },
+                            salary: { type: "NUMBER" }
+                        },
+                        required: ["name", "uniqueTag", "phone", "role", "area", "salary"]
+                    }
+                }
+            };
+
+            let delay = 1000;
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const res = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (rawJson) return JSON.parse(rawJson);
+                }
+                await new Promise(r => setTimeout(r, delay));
+                delay *= 2;
+            }
+            throw new Error('Fallback triggered');
+        }
+
+        function localFallbackParser(text) {
+            const phoneMatch = text.match(/\b[6-9]\d{9}\b/);
+            const salaryMatch = text.match(/\b(1\d{4}|2\d{4}|3\d{4})\b/);
+            let area = 'Thane';
+            if (/mumbai/i.test(text)) area = 'Mumbai';
+            else if (/pune/i.test(text)) area = 'Pune';
+            else if (/navi/i.test(text)) area = 'Navi Mumbai';
+
+            let role = 'Kitchen Helper';
+            if (/tandoor|chef/i.test(text)) role = 'Tandoor Chef';
+            else if (/steward|waiter/i.test(text)) role = 'Steward / Waiter';
+            else if (/housekeeping/i.test(text)) role = 'Housekeeping';
+            else if (/delivery|rider/i.test(text)) role = 'Delivery Rider';
+
+            const words = text.replace(/[^a-zA-Z\s]/g, '').trim().split(/\s+/);
+            const guessedName = words.slice(0, 2).join(' ') || 'Walk-in Candidate';
+
+            return {
+                id: `CND-${Math.floor(1005 + Math.random() * 8990)}`,
+                name: guessedName,
+                uniqueTag: 'AI Voice Note',
+                phone: phoneMatch ? phoneMatch[0] : '9800000000',
+                role,
+                area,
+                salary: salaryMatch ? Number(salaryMatch[0]) : 14500,
+                activeToday: true,
+                assignments: []
+            };
+        }
+
+        // =========================================================================
+        // 8. MANUAL FORM HANDLERS & UTILITIES
+        // =========================================================================
+        function saveManualCandidate(e) {
+            e.preventDefault();
+            const newCand = {
+                id: `CND-${Math.floor(1005 + Math.random() * 8990)}`,
+                name: document.getElementById('candName').value.trim(),
+                uniqueTag: document.getElementById('candTag').value.trim(),
+                phone: document.getElementById('candPhone').value.trim(),
+                role: document.getElementById('candRole').value,
+                area: document.getElementById('candArea').value,
+                salary: Number(document.getElementById('candSalary').value) || 14000,
+                activeToday: document.getElementById('candActiveToday').checked,
+                assignments: []
+            };
+            state.candidates.unshift(newCand);
+            logHistory(`Added candidate ${newCand.name} (${newCand.id} • ${newCand.uniqueTag}) for ${newCand.role} in ${newCand.area}.`);
+            closeModal('candidateModal');
+            e.target.reset();
+            initApp();
+            showToast(`Candidate ${newCand.name} (${newCand.id}) registered!`, 'success');
+        }
+
+        function saveNewOutlet(e) {
+            e.preventDefault();
+            const newOut = {
+                id: `OUT-${Math.floor(106 + Math.random() * 890)}`,
+                name: document.getElementById('outName').value.trim(),
+                city: document.getElementById('outCity').value,
+                locality: document.getElementById('outLocality').value.trim(),
+                role: document.getElementById('outRole').value,
+                openings: Number(document.getElementById('outOpenings').value) || 1,
+                filled: 0,
+                salary: Number(document.getElementById('outSalary').value) || 15000,
+                manager: document.getElementById('outManager').value.trim(),
+                status: 'OPEN',
+                arrivalPingActive: false,
+                arrivedCandidates: []
+            };
+            state.outlets.unshift(newOut);
+            logHistory(`New requirement opened: ${newOut.name} (${newOut.city}) needs ${newOut.openings} ${newOut.role}.`);
+            pushNotification('New Outlet Requirement', `${newOut.name} (${newOut.city}) needs ${newOut.role}.`, 'INFO');
+            closeModal('outletModal');
+            e.target.reset();
+            initApp();
+            showToast(`Outlet ${newOut.name} added!`, 'success');
+        }
+
+        function saveNewPayment(e) {
+            e.preventDefault();
+            const newPay = {
+                id: `PAY-${Math.floor(600 + Math.random() * 399)}`,
+                date: todayStr,
+                party: document.getElementById('payParty').value.trim(),
+                type: document.getElementById('payType').value,
+                amount: Number(document.getElementById('payAmount').value) || 0,
+                status: document.getElementById('payStatus').value,
+                note: document.getElementById('payNote').value.trim() || 'Recorded manually'
+            };
+            state.payments.unshift(newPay);
+            closeModal('paymentModal');
+            e.target.reset();
+            initApp();
+            showToast(`Payment entry ${newPay.id} saved!`, 'success');
+        }
+
+        // Notifications & History Helpers
+        function logHistory(text) {
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            state.activeHistory.unshift({ time, text });
+        }
+
+        function pushNotification(title, desc, type) {
+            state.notifications.unshift({
+                id: `N-${Date.now()}`,
+                title,
+                desc,
+                time: 'Just now',
+                unread: true,
+                type
+            });
+            renderNotifications();
+            updateKpis();
+        }
+
+        function renderNotifications() {
+            const list = document.getElementById('notificationList');
+            list.innerHTML = state.notifications.map(n => `
+                <div class="p-3 rounded-xl border ${n.type === 'PING' ? 'border-rose-200 bg-rose-50/70' : 'border-slate-200 bg-slate-50'}">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold ${n.type === 'PING' ? 'text-rose-700' : 'text-slate-900'}">${n.title}</span>
+                        <span class="text-[10px] text-slate-400">${n.time}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-1">${n.desc}</p>
+                </div>
+            `).join('');
+        }
+
+        function toggleNotifications() {
+            const drawer = document.getElementById('notificationDrawer');
+            drawer.classList.toggle('hidden');
+            drawer.classList.toggle('flex');
+        }
+
+        function markAllNotificationsRead() {
+            state.notifications.forEach(n => n.unread = false);
+            updateKpis();
+            renderNotifications();
+        }
+
+        function openModal(id) {
+            const m = document.getElementById(id);
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const m = document.getElementById(id);
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function openCandidateModal() { openModal('candidateModal'); }
+        function openOutletModal() { openModal('outletModal'); }
+        function openPaymentModal() { openModal('paymentModal'); }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const colors = {
+                success: 'bg-emerald-900 border-emerald-500 text-white',
+                warning: 'bg-rose-900 border-rose-500 text-white',
+                info: 'bg-slate-900 border-indigo-500 text-white'
+            };
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-semibold flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 4000);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
