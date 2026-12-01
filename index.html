@@ -505,7 +505,7 @@
                     <div class="flex items-center justify-between pb-4 border-b border-slate-100">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Staff & Role Access (Profiles)</h2>
-                            <p class="text-xs text-slate-500">Manage active/inactive status for recruiters & administrators.</p>
+                            <p class="text-xs text-slate-500">Manage active/inactive status for recruiters & administrators via protected RPC.</p>
                         </div>
                         <button onclick="syncAllFromSupabase(true)" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl">
                             <i class="fa-solid fa-rotate mr-1"></i> Refresh
@@ -573,7 +573,7 @@
             </div>
             <div class="p-5 space-y-4">
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    Paste any raw WhatsApp message, call notes, or speak directly using your mic. Gemini AI will extract the candidate's name, unique identifier, phone, role, experience, and preferred area—and auto-match open outlets!
+                    Paste any raw WhatsApp message, call notes, or speak directly using your mic. Gemini AI will extract the candidate's name, unique identifier, phone, role, and preferred area—and auto-match open outlets!
                 </p>
 
                 <div class="relative">
@@ -796,7 +796,7 @@
 
     <script>
         // =========================================================================
-        // 0. SUPABASE CLIENT & PHASE 1 AUTHENTICATION CONTROLLER
+        // 0. SUPABASE CLIENT & AUTHENTICATION CONTROLLER
         // =========================================================================
         const SUPABASE_URL = 'https://sdspagudxnjrxwkotmxf.supabase.co';
         const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_WzfrLaYh4vl-HZgBSTSmig_ivf8BX1y';
@@ -810,40 +810,6 @@
 
         let currentUser = null;
         let currentProfile = null;
-        let tableColumnsCache = {}; // Introspected live V5.1 table columns from PostgREST OpenAPI
-
-        async function loadLiveSchemaColumns() {
-            try {
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/`, {
-                    headers: {
-                        apikey: SUPABASE_PUBLISHABLE_KEY,
-                        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
-                    }
-                });
-                if (!res.ok) return;
-                const spec = await res.json();
-                const defs = spec.definitions || spec.components?.schemas || {};
-                Object.keys(defs).forEach(tbl => {
-                    const props = defs[tbl]?.properties || {};
-                    tableColumnsCache[tbl] = new Set(Object.keys(props));
-                });
-            } catch (e) {
-                console.warn('Schema introspection skipped:', e);
-            }
-        }
-
-        // Filters payload keys to only columns that exist in the live V5.1 table schema
-        function filterToLiveColumns(tableName, candidatePayload) {
-            const cols = tableColumnsCache[tableName];
-            if (!cols || cols.size === 0) return candidatePayload;
-            const clean = {};
-            Object.entries(candidatePayload).forEach(([k, v]) => {
-                if (cols.has(k) && v !== undefined) {
-                    clean[k] = v;
-                }
-            });
-            return clean;
-        }
 
         function setAuthMessage(type, msg) {
             const errBox = document.getElementById('authErrorBanner');
@@ -872,8 +838,8 @@
         async function unlockProtectedApp(user, profile) {
             currentUser = user;
             currentProfile = profile;
-            document.getElementById('currentUserName').textContent = profile.full_name || profile.name || user.email;
-            document.getElementById('currentUserRole').textContent = (profile.role || 'EMPLOYEE').toUpperCase();
+            document.getElementById('currentUserName').textContent = profile.full_name || user.email;
+            document.getElementById('currentUserRole').textContent = String(profile.role || 'EMPLOYEE').toUpperCase();
 
             const isAdmin = String(profile.role || '').toLowerCase() === 'admin';
             document.getElementById('tab-admin').classList.toggle('hidden', !isAdmin);
@@ -882,7 +848,6 @@
             document.getElementById('protectedAppShell').classList.remove('hidden');
             document.getElementById('protectedAppShell').classList.add('flex');
 
-            await loadLiveSchemaColumns();
             setupRealtimeSync();
             await syncAllFromSupabase(false);
         }
@@ -989,7 +954,7 @@
         }
 
         // =========================================================================
-        // 1. SUPABASE CLOUD DATA ENGINE & REALTIME SYNC (V5.1 Schema Compliant)
+        // 1. SUPABASE CLOUD DATA ENGINE & REALTIME SYNC (V5.1 Schema Exact)
         // =========================================================================
         const todayStr = new Date().toISOString().split('T')[0];
 
@@ -1009,34 +974,33 @@
 
         function normOutlet(row) {
             return {
-                raw: row,
                 id: row.id,
-                code: row.outlet_code || row.code || String(row.id).slice(0, 8),
-                name: row.name || row.outlet_name || 'Unnamed Outlet',
-                city: row.city || row.area || 'Thane',
-                locality: row.locality || row.address || '',
-                role: row.role || row.position || 'Kitchen Helper',
-                openings: Number(row.openings ?? row.vacancies ?? 1),
-                filled: Number(row.filled ?? row.filled_count ?? 0),
-                salary: Number(row.salary ?? row.monthly_salary ?? 15000),
-                manager: row.manager || row.contact_person || '',
+                code: row.outlet_code || String(row.id).slice(0, 8),
+                name: row.name || 'Unnamed Outlet',
+                city: row.city || 'Thane',
+                locality: row.locality || '',
+                role: row.role_needed || 'Kitchen Helper',
+                openings: Number(row.openings ?? 1),
+                filled: Number(row.filled_count ?? 0),
+                salary: Number(row.salary_offer ?? 15000),
+                manager: row.manager_contact || '',
                 status: String(row.status || 'OPEN').toUpperCase(),
-                arrivalPingActive: Boolean(row.arrival_ping_active ?? row.is_pinging ?? false)
+                arrivalPingActive: Boolean(row.arrival_ping_active ?? false),
+                arrivedCandidates: []
             };
         }
 
         function normCandidate(row, allAssignments) {
             const myAssigns = allAssignments.filter(a => String(a.candidate_id) === String(row.id));
             return {
-                raw: row,
                 id: row.id,
-                code: row.candidate_code || row.code || String(row.id).slice(0, 8),
-                name: row.name || row.full_name || 'Unnamed Candidate',
-                uniqueTag: row.unique_tag || row.father_name || row.identifier || 'Verified',
-                phone: row.phone || row.mobile || '',
-                role: row.role || row.primary_role || 'Kitchen Helper',
-                area: row.area || row.preferred_area || row.city || 'Thane',
-                salary: Number(row.salary ?? row.expected_salary ?? 14500),
+                code: row.candidate_code || String(row.id).slice(0, 8),
+                name: row.full_name || 'Unnamed Candidate',
+                uniqueTag: row.unique_tag || 'Verified',
+                phone: row.phone || '',
+                role: row.primary_role || 'Kitchen Helper',
+                area: row.preferred_area || 'Thane',
+                salary: Number(row.expected_salary ?? 14500),
                 activeToday: Boolean(row.active_today ?? false),
                 status: String(row.status || 'ACTIVE').toUpperCase(),
                 assignments: myAssigns.map(a => ({
@@ -1079,7 +1043,11 @@
 
                 if (outletsRes.error) handleDbError('Load Outlets', outletsRes.error);
                 if (candidatesRes.error) handleDbError('Load Candidates', candidatesRes.error);
-                if (assignmentsRes.error) console.warn('Assignments query info:', assignmentsRes.error.message);
+                if (assignmentsRes.error) handleDbError('Load Assignments', assignmentsRes.error);
+                if (joinedRes.error) handleDbError('Load Joined Candidates', joinedRes.error);
+                if (paymentsRes.error) handleDbError('Load Payments', paymentsRes.error);
+                if (notifsRes.error) handleDbError('Load Notifications', notifsRes.error);
+                if (logsRes.error) handleDbError('Load Activity Logs', logsRes.error);
 
                 const rawAssignments = assignmentsRes.data || [];
                 state.assignments = rawAssignments;
@@ -1091,43 +1059,40 @@
 
                 state.outlets.forEach(o => {
                     const arrivedIds = rawAssignments
-                        .filter(a => String(a.outlet_id) === String(o.id) && String(a.status || '').toUpperCase().includes('ARRIVED'))
+                        .filter(a => String(a.outlet_id) === String(o.id) && String(a.status || '').toUpperCase() === 'ARRIVED_AT_OUTLET')
                         .map(a => a.candidate_id);
                     o.arrivedCandidates = arrivedIds;
-                    if (arrivedIds.length > 0 && o.status === 'OPEN') {
-                        o.arrivalPingActive = true;
-                    }
                 });
 
                 state.joinedCandidates = (joinedRes.data || []).map(j => ({
                     id: j.id,
-                    joinDate: j.join_date || j.joined_date || (j.created_at ? j.created_at.split('T')[0] : todayStr),
+                    joinDate: j.join_date || (j.created_at ? j.created_at.split('T')[0] : todayStr),
                     candidateId: j.candidate_code || j.candidate_id || '',
-                    name: j.candidate_name || j.name || j.full_name || '',
-                    uniqueTag: j.unique_tag || j.identifier || '',
-                    phone: j.phone || j.mobile || '',
+                    name: j.candidate_name || j.full_name || '',
+                    uniqueTag: j.unique_tag || '',
+                    phone: j.phone || '',
                     outletName: j.outlet_name || '',
-                    city: j.city || j.area || '',
-                    role: j.role || '',
-                    salary: Number(j.agreed_salary ?? j.salary ?? 0),
-                    feeStatus: j.fee_status || j.commission_status || 'Recorded'
+                    city: j.city || '',
+                    role: j.role || j.role_joined || '',
+                    salary: Number(j.agreed_salary ?? 0),
+                    feeStatus: j.fee_status || (j.placement_fee ? `₹${Number(j.placement_fee).toLocaleString('en-IN')}` : 'Recorded')
                 }));
 
                 state.payments = (paymentsRes.data || []).map(p => ({
                     id: p.id,
                     code: p.payment_code || String(p.id).slice(0, 8),
                     date: p.payment_date || (p.created_at ? p.created_at.split('T')[0] : todayStr),
-                    party: p.party_name || p.party || 'N/A',
-                    type: p.payment_type || p.type || 'Outlet Commission',
+                    party: p.party_name || 'N/A',
+                    type: p.payment_type || 'Outlet Commission',
                     amount: Number(p.amount ?? 0),
-                    note: p.notes || p.note || '',
+                    note: p.notes || '',
                     status: String(p.status || 'PENDING').toUpperCase()
                 }));
 
                 state.notifications = (notifsRes.data || []).map(n => ({
                     id: n.id,
                     title: n.title || 'Alert',
-                    desc: n.message || n.description || '',
+                    desc: n.message || '',
                     time: n.created_at ? new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
                     unread: !Boolean(n.is_read),
                     type: String(n.type || 'INFO').toUpperCase()
@@ -1135,12 +1100,16 @@
 
                 state.activeHistory = (logsRes.data || []).map(l => ({
                     time: l.created_at ? new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
-                    text: l.description || l.action || l.message || ''
+                    text: l.description || l.action || ''
                 }));
 
                 if (String(currentProfile?.role || '').toLowerCase() === 'admin') {
                     const profRes = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
-                    if (!profRes.error) state.staffProfiles = profRes.data || [];
+                    if (profRes.error) {
+                        handleDbError('Load Staff Profiles', profRes.error);
+                    } else {
+                        state.staffProfiles = profRes.data || [];
+                    }
                 }
 
                 renderAllViews();
@@ -1234,7 +1203,7 @@
             } else {
                 pingList.innerHTML = activeOutlets.map(outlet => {
                     const arrivedCands = state.candidates.filter(c => outlet.arrivedCandidates.includes(c.id));
-                    const isBlinking = outlet.arrivalPingActive && arrivedCands.length > 0;
+                    const isBlinking = outlet.arrivalPingActive || arrivedCands.length > 0;
 
                     return `
                         <div class="p-4 rounded-2xl border transition-all ${isBlinking ? 'outlet-ping-blink border-rose-500' : 'border-slate-200 bg-slate-50/60'}">
@@ -1328,54 +1297,42 @@
             `).join('') : `<p class="text-xs text-slate-400">No cloud activity logged yet.</p>`;
         }
 
-        // Uses V5.1 RPC `check_in_candidate_today` for protected daily availability updates
+        // Uses exact V5.1 RPC `check_in_candidate_today`
         async function toggleDailyActive(candId) {
             const cand = state.candidates.find(c => String(c.id) === String(candId));
             if (!cand) return;
             const nextState = !cand.activeToday;
 
-            // Try standard V5.1 RPC parameter signatures for check_in_candidate_today
-            let rpcRes = await supabaseClient.rpc('check_in_candidate_today', {
+            const { error } = await supabaseClient.rpc('check_in_candidate_today', {
                 p_candidate_id: cand.id,
-                p_active_today: nextState
+                p_is_available: nextState,
+                p_preferred_shift: null,
+                p_notes: null
             });
 
-            if (rpcRes.error && rpcRes.error.message?.includes('function')) {
-                rpcRes = await supabaseClient.rpc('check_in_candidate_today', {
-                    candidate_id: cand.id
-                });
-            }
-
-            if (rpcRes.error) {
-                handleDbError('Daily Check-In RPC', rpcRes.error);
+            if (error) {
+                handleDbError('Daily Check-In RPC', error);
                 return;
             }
 
-            await logHistory(`${cand.name} (${cand.code}) checked in via RPC (${nextState ? 'DAILY ACTIVE' : 'INACTIVE'}).`);
             await syncAllFromSupabase(false);
             showToast(`${cand.name} daily availability updated in Supabase.`, 'success');
         }
 
+        // Uses exact V5.1 RPC `acknowledge_outlet_ping`
         async function acknowledgeOutletPing(outletId) {
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!outlet) return;
 
-            const payload = filterToLiveColumns('outlets', {
-                arrival_ping_active: false,
-                is_pinging: false
+            const { error } = await supabaseClient.rpc('acknowledge_outlet_ping', {
+                p_outlet_id: outlet.id
             });
 
-            const { error } = await supabaseClient
-                .from('outlets')
-                .update(payload)
-                .eq('id', outlet.id);
-
             if (error) {
-                handleDbError('Acknowledge Ping', error);
+                handleDbError('Acknowledge Ping RPC', error);
                 return;
             }
 
-            await logHistory(`Acknowledged arrival ping at ${outlet.name} (${outlet.city}).`);
             await syncAllFromSupabase(false);
             showToast(`Stopped blinking alert for ${outlet.name}`, 'info');
         }
@@ -1491,12 +1448,10 @@
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!outlet) return;
 
-            const rawUpdates = { status: newStatus };
+            const updates = { status: newStatus };
             if (newStatus !== 'OPEN') {
-                rawUpdates.arrival_ping_active = false;
-                rawUpdates.is_pinging = false;
+                updates.arrival_ping_active = false;
             }
-            const updates = filterToLiveColumns('outlets', rawUpdates);
 
             const { error } = await supabaseClient
                 .from('outlets')
@@ -1508,8 +1463,6 @@
                 return;
             }
 
-            await logHistory(`Outlet ${outlet.name} (${outlet.city}) status changed to ${newStatus}.`);
-            await pushNotification('Outlet Status Updated', `${outlet.name} (${outlet.city}) is now marked as ${newStatus}.`, 'INFO');
             await syncAllFromSupabase(false);
             showToast(`${outlet.name} moved to ${newStatus} list`, 'success');
         }
@@ -1681,67 +1634,41 @@
                     handleDbError('Unassign Outlet', error);
                     return;
                 }
-                await logHistory(`Unassigned ${cand.name} (${cand.code}) from ${outlet.name}.`);
             } else {
-                const payload = filterToLiveColumns('candidate_assignments', {
-                    candidate_id: cand.id,
-                    outlet_id: outlet.id,
-                    status: 'SENT_FOR_TRIAL',
-                    assigned_by: currentUser.id
-                });
-
                 const { error } = await supabaseClient
                     .from('candidate_assignments')
-                    .insert([payload]);
+                    .insert([{
+                        candidate_id: cand.id,
+                        outlet_id: outlet.id,
+                        status: 'SENT_FOR_TRIAL',
+                        assigned_by: currentUser.id
+                    }]);
 
                 if (error) {
                     handleDbError('Assign Outlet', error);
                     return;
                 }
-                await logHistory(`Assigned ${cand.name} (${cand.code}) to ${outlet.name} (${outlet.city}).`);
-                await pushNotification('Candidate Assigned', `${cand.name} (${cand.code}) lined up for ${outlet.name}, ${outlet.city}.`, 'INFO');
             }
 
             await syncAllFromSupabase(false);
             renderMultiAssignChecklist();
         }
 
+        // Uses exact V5.1 RPC `ping_outlet_arrival`
         async function pingOutletArrival(candId, outletId) {
             const cand = state.candidates.find(c => String(c.id) === String(candId));
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!cand || !outlet) return;
 
-            const assign = cand.assignments.find(a => String(a.outletId) === String(outletId));
-            if (assign) {
-                const { error: aErr } = await supabaseClient
-                    .from('candidate_assignments')
-                    .update({ status: 'ARRIVED_AT_OUTLET' })
-                    .eq('id', assign.id);
-                if (aErr) {
-                    handleDbError('Ping Arrival Assignment', aErr);
-                    return;
-                }
-            }
-
-            const outletUpdate = filterToLiveColumns('outlets', {
-                arrival_ping_active: true,
-                is_pinging: true
+            const { error } = await supabaseClient.rpc('ping_outlet_arrival', {
+                p_candidate_id: cand.id,
+                p_outlet_id: outlet.id
             });
 
-            if (Object.keys(outletUpdate).length > 0) {
-                const { error: oErr } = await supabaseClient
-                    .from('outlets')
-                    .update(outletUpdate)
-                    .eq('id', outlet.id);
-
-                if (oErr) {
-                    handleDbError('Ping Outlet Alert', oErr);
-                    return;
-                }
+            if (error) {
+                handleDbError('Ping Arrival RPC', error);
+                return;
             }
-
-            await logHistory(`🚨 PING: ${cand.name} (${cand.code}) arrived at ${outlet.name} (${outlet.city})!`);
-            await pushNotification('🚨 Candidate Arrived at Outlet!', `${cand.name} [${cand.uniqueTag}] reached ${outlet.name} (${outlet.city}).`, 'PING');
 
             closeModal('multiAssignModal');
             await syncAllFromSupabase(false);
@@ -1749,91 +1676,23 @@
             showToast(`Blinking arrival ping activated for ${outlet.name}!`, 'warning');
         }
 
+        // Uses exact V5.1 RPC `confirm_candidate_joined` (handles joined_candidates, filled_count & commission atomically)
         async function confirmCandidateJoined(candId, outletId) {
             const cand = state.candidates.find(c => String(c.id) === String(candId));
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!cand || !outlet) return;
 
-            // 1. Insert into joined_candidates table
-            const joinPayload = filterToLiveColumns('joined_candidates', {
-                join_date: todayStr,
-                joined_date: todayStr,
-                candidate_id: cand.id,
-                candidate_code: cand.code,
-                candidate_name: cand.name,
-                name: cand.name,
-                unique_tag: cand.uniqueTag,
-                phone: cand.phone,
-                outlet_id: outlet.id,
-                outlet_name: outlet.name,
-                city: outlet.city,
-                area: outlet.city,
-                role: outlet.role,
-                agreed_salary: outlet.salary,
-                salary: outlet.salary,
-                fee_status: '₹3,500 Pending Invoice',
-                recorded_by: currentUser.id
+            const { error } = await supabaseClient.rpc('confirm_candidate_joined', {
+                p_candidate_id: cand.id,
+                p_outlet_id: outlet.id,
+                p_agreed_salary: Number(outlet.salary) || Number(cand.salary) || 15000,
+                p_placement_fee: 3500
             });
 
-            const { error: joinErr } = await supabaseClient
-                .from('joined_candidates')
-                .insert([joinPayload]);
-
-            if (joinErr) {
-                handleDbError('Confirm Joining', joinErr);
+            if (error) {
+                handleDbError('Confirm Candidate Joined RPC', error);
                 return;
             }
-
-            // 2. Mark candidate as JOINED (using V5.1 `active_today` column)
-            const candUpdate = filterToLiveColumns('candidates', {
-                status: 'JOINED',
-                active_today: false
-            });
-            await supabaseClient
-                .from('candidates')
-                .update(candUpdate)
-                .eq('id', cand.id);
-
-            // 3. Update assignment status
-            const assign = cand.assignments.find(a => String(a.outletId) === String(outletId));
-            if (assign) {
-                await supabaseClient
-                    .from('candidate_assignments')
-                    .update({ status: 'JOINED' })
-                    .eq('id', assign.id);
-            }
-
-            // 4. Increment outlet filled count & auto-complete if openings reached
-            const newFilled = outlet.filled + 1;
-            const nextOutletStatus = newFilled >= outlet.openings ? 'COMPLETED' : 'OPEN';
-            const outUpdate = filterToLiveColumns('outlets', {
-                filled: newFilled,
-                filled_count: newFilled,
-                status: nextOutletStatus,
-                arrival_ping_active: false,
-                is_pinging: false
-            });
-            await supabaseClient
-                .from('outlets')
-                .update(outUpdate)
-                .eq('id', outlet.id);
-
-            // 5. Generate automatic commission entry in payments table
-            const payPayload = filterToLiveColumns('payments', {
-                payment_date: todayStr,
-                party_name: `${outlet.name} (${outlet.city})`,
-                party: `${outlet.name} (${outlet.city})`,
-                payment_type: 'Outlet Commission',
-                type: 'Outlet Commission',
-                amount: 3500,
-                notes: `Placement fee for ${cand.name} (${cand.code})`,
-                status: 'PENDING',
-                created_by: currentUser.id
-            });
-            await supabaseClient.from('payments').insert([payPayload]);
-
-            await logHistory(`✅ JOINED: ${cand.name} (${cand.code}) joined ${outlet.name} (${outlet.city}). Moved to Joined Sheet.`);
-            await pushNotification('✅ Candidate Joined & Archived', `${cand.name} exited active list and filled Joined Sheet for ${outlet.name}.`, 'INFO');
 
             await syncAllFromSupabase(false);
             showToast(`${cand.name} moved to Joined Sheet!`, 'success');
@@ -1939,13 +1798,12 @@
                 return;
             }
 
-            await logHistory(`Payment #${String(payId).slice(0, 8)} marked as PAID.`);
             await syncAllFromSupabase(false);
             showToast('Payment marked as PAID in cloud ledger!', 'success');
         }
 
         // =========================================================================
-        // 7. GEMINI AI CANDIDATE ENTRY TOOL
+        // 7. GEMINI AI CANDIDATE ENTRY TOOL (No Fabricated Phone Numbers)
         // =========================================================================
         function openAiModal() {
             openModal('aiEntryModal');
@@ -2003,56 +1861,74 @@
                     extracted = localFallbackParser(rawText);
                 }
 
-                const candCode = `CND-${Math.floor(1005 + Math.random() * 8990)}`;
-                const rawPayload = {
-                    candidate_code: candCode,
-                    name: extracted.name || 'New Candidate',
-                    full_name: extracted.name || 'New Candidate',
-                    unique_tag: extracted.uniqueTag || 'Verified via AI Call',
-                    phone: extracted.phone || '9800000000',
-                    role: extracted.role || 'Kitchen Helper',
-                    preferred_area: extracted.area || 'Thane',
+                // Do not fabricate missing phone numbers or required identity fields
+                const cleanPhone = String(extracted.phone || '').replace(/\D/g, '');
+                if (!extracted.name || cleanPhone.length < 10) {
+                    showToast('AI could not find a valid 10-digit phone number or full name in the text. Please include both before saving.', 'warning');
+                    return;
+                }
+
+                const preferredArea = extracted.area || 'Thane';
+                const primaryRole = extracted.role || 'Kitchen Helper';
+
+                // Exact V5.1 `candidates` insert schema (database auto-generates candidate_code)
+                const insertPayload = {
+                    full_name: extracted.name.trim(),
+                    unique_tag: (extracted.uniqueTag || 'AI Call Entry').trim(),
+                    phone: cleanPhone,
+                    primary_role: primaryRole,
+                    preferred_area: preferredArea,
                     expected_salary: Number(extracted.salary) || 14500,
-                    active_today: true,
-                    status: 'ACTIVE',
                     created_by: currentUser.id
                 };
-                const insertPayload = filterToLiveColumns('candidates', rawPayload);
 
-                const { data: insertedCands, error } = await supabaseClient
+                const { data: insertedCand, error } = await supabaseClient
                     .from('candidates')
                     .insert([insertPayload])
-                    .select();
+                    .select('id, candidate_code')
+                    .single();
 
-                if (error) {
+                if (error || !insertedCand) {
                     handleDbError('Save AI Candidate', error);
                     return;
                 }
 
-                const savedCand = insertedCands?.[0];
-                const matchedOutlet = state.outlets.find(o =>
-                    o.status === 'OPEN' &&
-                    o.city.toLowerCase() === (extracted.area || 'Thane').toLowerCase() &&
-                    o.role.toLowerCase() === (extracted.role || 'Kitchen Helper').toLowerCase()
-                );
+                // Mark candidate available today using protected RPC `check_in_candidate_today`
+                const { error: checkInErr } = await supabaseClient.rpc('check_in_candidate_today', {
+                    p_candidate_id: insertedCand.id,
+                    p_is_available: true,
+                    p_preferred_shift: null,
+                    p_notes: 'Checked in via AI Quick Entry'
+                });
 
-                if (savedCand && matchedOutlet) {
-                    const assignPayload = filterToLiveColumns('candidate_assignments', {
-                        candidate_id: savedCand.id,
-                        outlet_id: matchedOutlet.id,
-                        status: 'AI_AUTO_MATCHED',
-                        assigned_by: currentUser.id
-                    });
-                    await supabaseClient.from('candidate_assignments').insert([assignPayload]);
+                if (checkInErr) {
+                    handleDbError('AI Candidate Daily Check-In RPC', checkInErr);
                 }
 
-                await logHistory(`🤖 AI Entry: Added ${extracted.name} (${candCode}) for ${extracted.role} in ${extracted.area}${matchedOutlet ? ` & auto-matched to ${matchedOutlet.name}` : ''}.`);
-                await pushNotification('🤖 AI Candidate Added', `${extracted.name} (${extracted.uniqueTag}) added${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}.`, 'INFO');
+                const matchedOutlet = state.outlets.find(o =>
+                    o.status === 'OPEN' &&
+                    o.city.toLowerCase() === preferredArea.toLowerCase() &&
+                    o.role.toLowerCase() === primaryRole.toLowerCase()
+                );
+
+                if (matchedOutlet) {
+                    const { error: assignErr } = await supabaseClient
+                        .from('candidate_assignments')
+                        .insert([{
+                            candidate_id: insertedCand.id,
+                            outlet_id: matchedOutlet.id,
+                            status: 'AI_AUTO_MATCHED',
+                            assigned_by: currentUser.id
+                        }]);
+                    if (assignErr) {
+                        handleDbError('AI Auto-Match Assignment', assignErr);
+                    }
+                }
 
                 document.getElementById('aiRawInput').value = '';
                 closeModal('aiEntryModal');
                 await syncAllFromSupabase(false);
-                showToast(`AI saved ${extracted.name} (${candCode})${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}!`, 'success');
+                showToast(`AI saved ${extracted.name} (${insertedCand.candidate_code || ''})${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}!`, 'success');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
@@ -2067,6 +1943,7 @@
                 contents: [{
                     parts: [{
                         text: `Extract hospitality staffing candidate fields from this raw call/message text: "${text}".
+                        Do NOT invent or fabricate a phone number if none is present (return empty string "" for phone if missing).
                         Normalize city/area to one of: Thane, Mumbai, Pune, Navi Mumbai.
                         Normalize role to one of: Kitchen Helper, Tandoor Chef, Steward / Waiter, Housekeeping, Delivery Rider.
                         Create a concise uniqueTag (like father's name, native place, or experience) so same-name candidates never confuse recruiters.`
@@ -2122,23 +1999,20 @@
             else if (/delivery|rider/i.test(text)) role = 'Delivery Rider';
 
             const words = text.replace(/[^a-zA-Z\s]/g, '').trim().split(/\s+/);
-            const guessedName = words.slice(0, 2).join(' ') || 'Walk-in Candidate';
+            const guessedName = words.slice(0, 2).join(' ') || '';
 
             return {
-                id: `CND-${Math.floor(1005 + Math.random() * 8990)}`,
                 name: guessedName,
-                uniqueTag: 'AI Voice Note',
-                phone: phoneMatch ? phoneMatch[0] : '9800000000',
+                uniqueTag: 'AI Call Note',
+                phone: phoneMatch ? phoneMatch[0] : '',
                 role,
                 area,
-                salary: salaryMatch ? Number(salaryMatch[0]) : 14500,
-                activeToday: true,
-                assignments: []
+                salary: salaryMatch ? Number(salaryMatch[0]) : 14500
             };
         }
 
         // =========================================================================
-        // 8. MANUAL SUPABASE FORM HANDLERS (V5.1 Schema Compliant)
+        // 8. MANUAL SUPABASE FORM HANDLERS (V5.1 Schema Exact)
         // =========================================================================
         async function saveManualCandidate(e) {
             e.preventDefault();
@@ -2147,45 +2021,52 @@
             btn.textContent = 'Saving...';
 
             try {
-                const candCode = `CND-${Math.floor(1005 + Math.random() * 8990)}`;
-                const name = document.getElementById('candName').value.trim();
+                const fullName = document.getElementById('candName').value.trim();
                 const uniqueTag = document.getElementById('candTag').value.trim();
                 const phone = document.getElementById('candPhone').value.trim();
-                const role = document.getElementById('candRole').value;
+                const primaryRole = document.getElementById('candRole').value;
                 const preferredArea = document.getElementById('candArea').value;
-                const salary = Number(document.getElementById('candSalary').value) || 14000;
-                const activeToday = document.getElementById('candActiveToday').checked;
+                const expectedSalary = Number(document.getElementById('candSalary').value) || 14000;
+                const isAvailableToday = document.getElementById('candActiveToday').checked;
 
-                // Strictly uses V5.1 `preferred_area` and `active_today` columns
-                const rawPayload = {
-                    candidate_code: candCode,
-                    name: name,
-                    full_name: name,
+                // Exact V5.1 `candidates` insert payload (database generates candidate_code)
+                const insertPayload = {
+                    full_name: fullName,
                     unique_tag: uniqueTag,
                     phone: phone,
-                    role: role,
+                    primary_role: primaryRole,
                     preferred_area: preferredArea,
-                    expected_salary: salary,
-                    active_today: activeToday,
-                    status: 'ACTIVE',
+                    expected_salary: expectedSalary,
                     created_by: currentUser.id
                 };
-                const insertPayload = filterToLiveColumns('candidates', rawPayload);
 
-                const { error } = await supabaseClient
+                const { data: insertedCand, error } = await supabaseClient
                     .from('candidates')
-                    .insert([insertPayload]);
+                    .insert([insertPayload])
+                    .select('id, candidate_code')
+                    .single();
 
-                if (error) {
+                if (error || !insertedCand) {
                     handleDbError('Register Candidate', error);
                     return;
                 }
 
-                await logHistory(`Added candidate ${name} (${candCode} • ${uniqueTag}) for ${role} in ${area}.`);
+                // Call protected RPC `check_in_candidate_today` for daily availability
+                const { error: rpcError } = await supabaseClient.rpc('check_in_candidate_today', {
+                    p_candidate_id: insertedCand.id,
+                    p_is_available: isAvailableToday,
+                    p_preferred_shift: null,
+                    p_notes: null
+                });
+
+                if (rpcError) {
+                    handleDbError('Candidate Daily Availability RPC', rpcError);
+                }
+
                 closeModal('candidateModal');
                 e.target.reset();
                 await syncAllFromSupabase(false);
-                showToast(`Candidate ${name} (${candCode}) saved to Supabase!`, 'success');
+                showToast(`Candidate ${fullName} (${insertedCand.candidate_code || ''}) saved to Supabase!`, 'success');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Save Candidate to Cloud';
@@ -2199,35 +2080,25 @@
             btn.textContent = 'Saving...';
 
             try {
-                const outCode = `OUT-${Math.floor(106 + Math.random() * 890)}`;
                 const name = document.getElementById('outName').value.trim();
                 const city = document.getElementById('outCity').value;
                 const locality = document.getElementById('outLocality').value.trim();
-                const role = document.getElementById('outRole').value;
+                const roleNeeded = document.getElementById('outRole').value;
                 const openings = Number(document.getElementById('outOpenings').value) || 1;
-                const salary = Number(document.getElementById('outSalary').value) || 15000;
-                const manager = document.getElementById('outManager').value.trim();
+                const salaryOffer = Number(document.getElementById('outSalary').value) || 15000;
+                const managerContact = document.getElementById('outManager').value.trim();
 
-                const rawPayload = {
-                    outlet_code: outCode,
+                // Exact V5.1 `outlets` insert payload (database generates outlet_code)
+                const insertPayload = {
                     name: name,
-                    outlet_name: name,
                     city: city,
-                    area: city,
                     locality: locality,
-                    address: locality,
-                    role: role,
-                    position: role,
+                    role_needed: roleNeeded,
                     openings: openings,
-                    vacancies: openings,
-                    filled: 0,
-                    salary: salary,
-                    manager: manager,
-                    status: 'OPEN',
-                    arrival_ping_active: false,
+                    salary_offer: salaryOffer,
+                    manager_contact: managerContact,
                     created_by: currentUser.id
                 };
-                const insertPayload = filterToLiveColumns('outlets', rawPayload);
 
                 const { error } = await supabaseClient
                     .from('outlets')
@@ -2238,8 +2109,6 @@
                     return;
                 }
 
-                await logHistory(`New requirement opened: ${name} (${city}) needs ${openings} ${role}.`);
-                await pushNotification('New Outlet Requirement', `${name} (${city}) needs ${role}.`, 'INFO');
                 closeModal('outletModal');
                 e.target.reset();
                 await syncAllFromSupabase(false);
@@ -2257,24 +2126,21 @@
             btn.textContent = 'Saving...';
 
             try {
-                const party = document.getElementById('payParty').value.trim();
-                const type = document.getElementById('payType').value;
+                const partyName = document.getElementById('payParty').value.trim();
+                const paymentType = document.getElementById('payType').value;
                 const amount = Number(document.getElementById('payAmount').value) || 0;
                 const status = document.getElementById('payStatus').value;
-                const note = document.getElementById('payNote').value.trim() || 'Recorded manually';
+                const notes = document.getElementById('payNote').value.trim() || 'Recorded manually';
 
-                const rawPayload = {
+                const insertPayload = {
                     payment_date: todayStr,
-                    party_name: party,
-                    party: party,
-                    payment_type: type,
-                    type: type,
+                    party_name: partyName,
+                    payment_type: paymentType,
                     amount: amount,
                     status: status,
-                    notes: note,
+                    notes: notes,
                     created_by: currentUser.id
                 };
-                const insertPayload = filterToLiveColumns('payments', rawPayload);
 
                 const { error } = await supabaseClient
                     .from('payments')
@@ -2285,7 +2151,6 @@
                     return;
                 }
 
-                await logHistory(`Payment of ₹${amount} (${type}) recorded for ${party}.`);
                 closeModal('paymentModal');
                 e.target.reset();
                 await syncAllFromSupabase(false);
@@ -2305,7 +2170,7 @@
             tbody.innerHTML = state.staffProfiles.length ? state.staffProfiles.map(p => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-3">
-                        <span class="font-bold text-slate-900 block">${p.full_name || p.name || 'Staff Member'}</span>
+                        <span class="font-bold text-slate-900 block">${p.full_name || 'Staff Member'}</span>
                         <span class="text-xs text-slate-500">${p.email || ''}</span>
                     </td>
                     <td class="py-2.5 px-3">
@@ -2316,7 +2181,7 @@
                     </td>
                     <td class="py-2.5 px-3 text-right">
                         ${p.id !== currentUser?.id ? `
-                            <button onclick="toggleStaffActive('${p.id}', ${p.is_active !== false})" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100">
+                            <button onclick="toggleStaffActive('${p.id}', ${p.is_active !== false}, '${p.role || 'employee'}')" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100">
                                 ${p.is_active !== false ? 'Deactivate' : 'Activate'}
                             </button>
                         ` : `<span class="text-[11px] text-slate-400">Current Session</span>`}
@@ -2332,44 +2197,20 @@
             `).join('') : `<p class="text-slate-400 text-center py-4">No audit logs found.</p>`;
         }
 
-        async function toggleStaffActive(profileId, currentlyActive) {
-            const { error } = await supabaseClient
-                .from('profiles')
-                .update({ is_active: !currentlyActive })
-                .eq('id', profileId);
+        // Uses protected V5.1 RPC `admin_manage_staff_profile`
+        async function toggleStaffActive(profileId, currentlyActive, currentRole) {
+            const { error } = await supabaseClient.rpc('admin_manage_staff_profile', {
+                p_user_id: profileId,
+                p_role: currentRole,
+                p_is_active: !currentlyActive
+            });
 
             if (error) {
-                handleDbError('Toggle Staff Status', error);
+                handleDbError('Admin Manage Staff RPC', error);
                 return;
             }
             await syncAllFromSupabase(false);
             showToast(`Staff account ${!currentlyActive ? 'activated' : 'deactivated'}.`, 'info');
-        }
-
-        async function logHistory(text) {
-            if (!currentUser) return;
-            const payload = filterToLiveColumns('activity_logs', {
-                user_id: currentUser.id,
-                description: text,
-                action: text,
-                message: text
-            });
-            if (Object.keys(payload).length > 0) {
-                await supabaseClient.from('activity_logs').insert([payload]);
-            }
-        }
-
-        async function pushNotification(title, desc, type) {
-            const payload = filterToLiveColumns('notifications', {
-                title: title,
-                message: desc,
-                description: desc,
-                type: type,
-                is_read: false
-            });
-            if (Object.keys(payload).length > 0) {
-                await supabaseClient.from('notifications').insert([payload]);
-            }
         }
 
         function renderNotifications() {
@@ -2379,7 +2220,7 @@
                 return;
             }
             list.innerHTML = state.notifications.map(n => `
-                <div class="p-3 rounded-xl border ${n.type === 'PING' ? 'border-rose-200 bg-rose-50/70' : 'border-slate-200 bg-slate-50'}">
+                <div onclick="markSingleNotificationRead('${n.id}')" class="cursor-pointer p-3 rounded-xl border ${n.type === 'PING' ? 'border-rose-200 bg-rose-50/70' : 'border-slate-200 bg-slate-50'} ${n.unread ? 'ring-1 ring-indigo-400' : 'opacity-80'}">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-bold ${n.type === 'PING' ? 'text-rose-700' : 'text-slate-900'}">${n.title}</span>
                         <span class="text-[10px] text-slate-400">${n.time}</span>
@@ -2395,11 +2236,30 @@
             drawer.classList.toggle('flex');
         }
 
+        // Uses protected V5.1 RPC `mark_notification_read`
+        async function markSingleNotificationRead(notifId) {
+            const { error } = await supabaseClient.rpc('mark_notification_read', {
+                p_notification_id: notifId
+            });
+            if (error) {
+                handleDbError('Mark Notification Read RPC', error);
+                return;
+            }
+            await syncAllFromSupabase(false);
+        }
+
+        // Uses protected V5.1 RPC `mark_notification_read` across unread items
         async function markAllNotificationsRead() {
-            await supabaseClient
-                .from('notifications')
-                .update({ is_read: true })
-                .eq('is_read', false);
+            const unread = state.notifications.filter(n => n.unread);
+            for (const n of unread) {
+                const { error } = await supabaseClient.rpc('mark_notification_read', {
+                    p_notification_id: n.id
+                });
+                if (error) {
+                    handleDbError('Mark Notification Read RPC', error);
+                    break;
+                }
+            }
             await syncAllFromSupabase(false);
         }
 
