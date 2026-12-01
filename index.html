@@ -141,7 +141,7 @@
                 </div>
             </div>
 
-            <!-- Live Ping Counter, User Role Badge & Secure Logout (#11, #12, Phase 1 Auth) -->
+            <!-- Live Ping Counter, User Role Badge & Secure Logout -->
             <div class="flex items-center gap-2 sm:gap-3">
                 <div id="currentUserBadge" class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800 border border-slate-700 text-xs">
                     <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
@@ -156,7 +156,7 @@
 
                 <button onclick="toggleNotifications()" class="relative p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition">
                     <i class="fa-solid fa-bell text-base"></i>
-                    <span id="notifBadge" class="absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">3</span>
+                    <span id="notifBadge" class="hidden absolute -top-1 -right-1 bg-rose-500 text-white text-[10px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow">0</span>
                 </button>
 
                 <button onclick="handleSupabaseLogout()" title="Secure Logout" class="p-2.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white transition">
@@ -190,7 +190,7 @@
         </div>
     </header>
 
-    <!-- Toast / Alert Banner Container (Replaces alert() cleanly) -->
+    <!-- Toast / Alert Banner Container -->
     <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Main Content Workspace -->
@@ -255,11 +255,11 @@
         </section>
 
         <!-- ===================================================================== -->
-        <!-- TAB 1: LIVE OPERATIONS & BLINKING OUTLET PINGS (#5, #6, #11, #12)     -->
+        <!-- TAB 1: LIVE OPERATIONS & BLINKING OUTLET PINGS                        -->
         <!-- ===================================================================== -->
         <div id="view-command" class="tab-view space-y-6">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <!-- Left 7 Cols: Active Outlet Arrival Ping Monitor (#11) -->
+                <!-- Left 7 Cols: Active Outlet Arrival Ping Monitor -->
                 <div class="lg:col-span-7 space-y-4">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -275,45 +275,39 @@
                             </button>
                         </div>
 
-                        <div id="livePingOutletList" class="space-y-3">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="livePingOutletList" class="space-y-3"></div>
                     </div>
                 </div>
 
-                <!-- Right 5 Cols: Daily Active Candidates & Activity Log (#5, #6) -->
+                <!-- Right 5 Cols: Daily Active Candidates & Activity Log -->
                 <div class="lg:col-span-5 space-y-4">
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <div class="flex items-center justify-between mb-3">
                             <div>
                                 <h2 class="text-base font-bold text-slate-900">Daily Active Candidates</h2>
-                                <p class="text-xs text-slate-500">Toggle daily check-in & ping outlet on arrival</p>
+                                <p class="text-xs text-slate-500">Check-in candidates today via RPC & ping outlet on arrival</p>
                             </div>
                             <button onclick="openCandidateModal()" class="text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-2 rounded-xl transition">
                                 + Add Candidate
                             </button>
                         </div>
-                        <div id="dailyActiveQuickList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="dailyActiveQuickList" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1"></div>
                     </div>
 
-                    <!-- Active Candidate History Timeline (#6) -->
+                    <!-- Active Candidate History Timeline -->
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
                         <h3 class="text-sm font-bold text-slate-900 mb-3 flex items-center gap-2">
                             <i class="fa-solid fa-clock-rotate-left text-indigo-600"></i>
                             Active Candidate Movement History
                         </h3>
-                        <div id="activeHistoryFeed" class="space-y-2.5 max-h-[240px] overflow-y-auto pr-1 text-xs">
-                            <!-- Populated by JS -->
-                        </div>
+                        <div id="activeHistoryFeed" class="space-y-2.5 max-h-[240px] overflow-y-auto pr-1 text-xs"></div>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- ===================================================================== -->
-        <!-- TAB 2: OUTLETS & AREA-WISE REQUIREMENT FINDER (#1, #4, #14)           -->
+        <!-- TAB 2: OUTLETS & AREA-WISE REQUIREMENT FINDER                         -->
         <!-- ===================================================================== -->
         <div id="view-outlets" class="tab-view hidden space-y-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -327,7 +321,7 @@
                     </button>
                 </div>
 
-                <!-- Smart Area + Role Filter Bar (#4) -->
+                <!-- Smart Area + Role Filter Bar -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
                     <div>
                         <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">City / Area Filter</label>
@@ -351,7 +345,7 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Requirement Status (#14)</label>
+                        <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">Requirement Status</label>
                         <select id="filterOutletStatus" onchange="renderOutletsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
                             <option value="ALL">All Statuses</option>
                             <option value="OPEN">Open / Active Hiring</option>
@@ -365,7 +359,7 @@
                     </div>
                 </div>
 
-                <!-- Quick Preset Chips (#4 examples) -->
+                <!-- Quick Preset Chips -->
                 <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-slate-100">
                     <span class="text-[11px] font-semibold text-slate-400">Quick Find:</span>
                     <button onclick="applyQuickOutletFilter('Thane', 'Kitchen Helper')" class="text-xs bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-medium px-3 py-1 rounded-full transition">Kitchen Helper in Thane</button>
@@ -383,7 +377,7 @@
                 <div id="openOutletsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
 
-            <!-- Separate Color-Coded Section for Completed & On-Hold Outlets (#14) -->
+            <!-- Separate Color-Coded Section for Completed & On-Hold Outlets -->
             <div class="pt-4 border-t border-slate-200">
                 <h3 class="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> On-Hold & Completed Requirement Outlets (Separated List)
@@ -393,14 +387,14 @@
         </div>
 
         <!-- ===================================================================== -->
-        <!-- TAB 3: CANDIDATE POOL, MULTI-OUTLET ASSIGN & SAME-NAME FIX (#2,#3,#8) -->
+        <!-- TAB 3: CANDIDATE POOL, MULTI-OUTLET ASSIGN & SAME-NAME FIX            -->
         <!-- ===================================================================== -->
         <div id="view-candidates" class="tab-view hidden space-y-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Active Candidate Directory & Multi-Outlet Tracker</h2>
-                        <p class="text-xs text-slate-500">Every candidate gets a unique <span class="font-semibold text-indigo-600">ID Badge + Phone + Father/Alias Tag</span> to prevent same-name confusion (#8). Assign multiple outlets & track individual statuses (#3).</p>
+                        <p class="text-xs text-slate-500">Every candidate gets a unique <span class="font-semibold text-indigo-600">ID Badge + Phone + Father/Alias Tag</span> to prevent same-name confusion. Assign multiple outlets & track individual statuses.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="openAiModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition">
@@ -412,7 +406,6 @@
                     </div>
                 </div>
 
-                <!-- Candidate Search & Duplicate Name Detector Banner -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
                     <input type="text" id="candidateSearchInput" oninput="renderCandidatesView()" placeholder="Search by Name, CND-ID, Phone, Area..." class="sm:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
                     <select id="candidateAreaFilter" onchange="renderCandidatesView()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
@@ -425,13 +418,11 @@
                 </div>
             </div>
 
-            <div id="candidatesListGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <!-- Populated by JS -->
-            </div>
+            <div id="candidatesListGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </div>
 
         <!-- ===================================================================== -->
-        <!-- TAB 4: JOINED CANDIDATES DATE-WISE SHEET (#7, #13)                    -->
+        <!-- TAB 4: JOINED CANDIDATES DATE-WISE SHEET                              -->
         <!-- ===================================================================== -->
         <div id="view-joined" class="tab-view hidden space-y-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -441,7 +432,7 @@
                             <i class="fa-solid fa-table-list text-emerald-600"></i>
                             Joined Candidates Sheet (Date-Wise Master Record)
                         </h2>
-                        <p class="text-xs text-slate-500">When a candidate joins an outlet, they automatically exit the active pool and populate here with date-wise history (#13).</p>
+                        <p class="text-xs text-slate-500">When a candidate joins an outlet, they automatically exit the active pool and populate here with date-wise history.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <input type="date" id="joinedDateFilter" onchange="renderJoinedView()" class="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-slate-50">
@@ -465,16 +456,14 @@
                                 <th class="py-3 px-4 rounded-tr-xl">Placement Fee / Status</th>
                             </tr>
                         </thead>
-                        <tbody id="joinedSheetTableBody" class="divide-y divide-slate-100">
-                            <!-- Populated by JS -->
-                        </tbody>
+                        <tbody id="joinedSheetTableBody" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
             </div>
         </div>
 
         <!-- ===================================================================== -->
-        <!-- TAB 5: PAYMENT MANAGEMENT & HISTORY (#9)                              -->
+        <!-- TAB 5: PAYMENT MANAGEMENT & HISTORY                                   -->
         <!-- ===================================================================== -->
         <div id="view-payments" class="tab-view hidden space-y-5">
             <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
@@ -501,9 +490,7 @@
                                 <th class="py-3 px-4 rounded-tr-xl text-right">Action</th>
                             </tr>
                         </thead>
-                        <tbody id="paymentsTableBody" class="divide-y divide-slate-100">
-                            <!-- Populated by JS -->
-                        </tbody>
+                        <tbody id="paymentsTableBody" class="divide-y divide-slate-100"></tbody>
                     </table>
                 </div>
             </div>
@@ -549,7 +536,7 @@
     </main>
 
     <!-- ========================================================================= -->
-    <!-- NOTIFICATION DRAWER (#12)                                                 -->
+    <!-- NOTIFICATION DRAWER                                                       -->
     <!-- ========================================================================= -->
     <div id="notificationDrawer" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden justify-end">
         <div class="bg-white w-full max-w-md h-full shadow-2xl flex flex-col">
@@ -566,14 +553,12 @@
                 <span class="text-slate-500 font-medium">Real-time arrival & requirement updates</span>
                 <button onclick="markAllNotificationsRead()" class="text-indigo-600 font-semibold hover:underline">Mark all read</button>
             </div>
-            <div id="notificationList" class="flex-1 overflow-y-auto p-4 space-y-3">
-                <!-- Populated by JS -->
-            </div>
+            <div id="notificationList" class="flex-1 overflow-y-auto p-4 space-y-3"></div>
         </div>
     </div>
 
     <!-- ========================================================================= -->
-    <!-- AI SMART CANDIDATE ENTRY MODAL (#10)                                      -->
+    <!-- AI SMART CANDIDATE ENTRY MODAL                                            -->
     <!-- ========================================================================= -->
     <div id="aiEntryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden border border-slate-200">
@@ -614,7 +599,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- ADD / EDIT CANDIDATE MODAL (#2, #8)                                       -->
+    <!-- ADD / EDIT CANDIDATE MODAL                                                -->
     <!-- ========================================================================= -->
     <div id="candidateModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
@@ -678,7 +663,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- ADD OUTLET REQUIREMENT MODAL (#1, #4)                                     -->
+    <!-- ADD OUTLET REQUIREMENT MODAL                                              -->
     <!-- ========================================================================= -->
     <div id="outletModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
@@ -741,7 +726,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- MULTI-OUTLET ASSIGNMENT & ARRIVAL PING MODAL (#3, #11)                    -->
+    <!-- MULTI-OUTLET ASSIGNMENT & ARRIVAL PING MODAL                              -->
     <!-- ========================================================================= -->
     <div id="multiAssignModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
@@ -752,9 +737,7 @@
                 </div>
                 <button onclick="closeModal('multiAssignModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div id="assignOutletsChecklist" class="p-5 space-y-2.5 max-h-[65vh] overflow-y-auto">
-                <!-- Populated dynamically -->
-            </div>
+            <div id="assignOutletsChecklist" class="p-5 space-y-2.5 max-h-[65vh] overflow-y-auto"></div>
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
                 <button onclick="closeModal('multiAssignModal')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Done</button>
             </div>
@@ -762,7 +745,7 @@
     </div>
 
     <!-- ========================================================================= -->
-    <!-- RECORD PAYMENT MODAL (#9)                                                 -->
+    <!-- RECORD PAYMENT MODAL                                                      -->
     <!-- ========================================================================= -->
     <div id="paymentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
@@ -827,6 +810,40 @@
 
         let currentUser = null;
         let currentProfile = null;
+        let tableColumnsCache = {}; // Introspected live V5.1 table columns from PostgREST OpenAPI
+
+        async function loadLiveSchemaColumns() {
+            try {
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/`, {
+                    headers: {
+                        apikey: SUPABASE_PUBLISHABLE_KEY,
+                        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+                    }
+                });
+                if (!res.ok) return;
+                const spec = await res.json();
+                const defs = spec.definitions || spec.components?.schemas || {};
+                Object.keys(defs).forEach(tbl => {
+                    const props = defs[tbl]?.properties || {};
+                    tableColumnsCache[tbl] = new Set(Object.keys(props));
+                });
+            } catch (e) {
+                console.warn('Schema introspection skipped:', e);
+            }
+        }
+
+        // Filters payload keys to only columns that exist in the live V5.1 table schema
+        function filterToLiveColumns(tableName, candidatePayload) {
+            const cols = tableColumnsCache[tableName];
+            if (!cols || cols.size === 0) return candidatePayload;
+            const clean = {};
+            Object.entries(candidatePayload).forEach(([k, v]) => {
+                if (cols.has(k) && v !== undefined) {
+                    clean[k] = v;
+                }
+            });
+            return clean;
+        }
 
         function setAuthMessage(type, msg) {
             const errBox = document.getElementById('authErrorBanner');
@@ -852,13 +869,12 @@
             if (errorMsg) setAuthMessage('error', errorMsg);
         }
 
-        function unlockProtectedApp(user, profile) {
+        async function unlockProtectedApp(user, profile) {
             currentUser = user;
             currentProfile = profile;
-            document.getElementById('currentUserName').textContent = profile.full_name || user.email;
+            document.getElementById('currentUserName').textContent = profile.full_name || profile.name || user.email;
             document.getElementById('currentUserRole').textContent = (profile.role || 'EMPLOYEE').toUpperCase();
 
-            // Reveal Admin Tab only for admin role
             const isAdmin = String(profile.role || '').toLowerCase() === 'admin';
             document.getElementById('tab-admin').classList.toggle('hidden', !isAdmin);
 
@@ -866,8 +882,9 @@
             document.getElementById('protectedAppShell').classList.remove('hidden');
             document.getElementById('protectedAppShell').classList.add('flex');
 
+            await loadLiveSchemaColumns();
             setupRealtimeSync();
-            syncAllFromSupabase(false);
+            await syncAllFromSupabase(false);
         }
 
         async function verifyUserProfileAndAccess(session) {
@@ -889,14 +906,13 @@
                     return;
                 }
 
-                // Enforce inactive employee restriction
                 if (profile.is_active === false) {
                     await supabaseClient.auth.signOut();
                     showLoginScreen('Your staff account has been deactivated. Contact your administrator.');
                     return;
                 }
 
-                unlockProtectedApp(session.user, profile);
+                await unlockProtectedApp(session.user, profile);
             } catch (err) {
                 await supabaseClient.auth.signOut();
                 showLoginScreen('Unable to verify security profile. Please try again.');
@@ -973,7 +989,7 @@
         }
 
         // =========================================================================
-        // 1. SUPABASE CLOUD DATA ENGINE & REALTIME SYNC (Replaces hardcoded state)
+        // 1. SUPABASE CLOUD DATA ENGINE & REALTIME SYNC (V5.1 Schema Compliant)
         // =========================================================================
         const todayStr = new Date().toISOString().split('T')[0];
 
@@ -991,7 +1007,6 @@
         let realtimeChannel = null;
         let isSyncing = false;
 
-        // Helper to normalize DB row fields across snake_case / camelCase V5.1 columns
         function normOutlet(row) {
             return {
                 raw: row,
@@ -1016,13 +1031,13 @@
                 raw: row,
                 id: row.id,
                 code: row.candidate_code || row.code || String(row.id).slice(0, 8),
-                name: row.full_name || row.name || 'Unnamed Candidate',
+                name: row.name || row.full_name || 'Unnamed Candidate',
                 uniqueTag: row.unique_tag || row.father_name || row.identifier || 'Verified',
                 phone: row.phone || row.mobile || '',
                 role: row.role || row.primary_role || 'Kitchen Helper',
-                area: row.preferred_area || row.area || row.city || 'Thane',
-                salary: Number(row.expected_salary ?? row.salary ?? 14500),
-                activeToday: Boolean(row.is_active_today ?? row.active_today ?? true),
+                area: row.area || row.preferred_area || row.city || 'Thane',
+                salary: Number(row.salary ?? row.expected_salary ?? 14500),
+                activeToday: Boolean(row.active_today ?? false),
                 status: String(row.status || 'ACTIVE').toUpperCase(),
                 assignments: myAssigns.map(a => ({
                     id: a.id,
@@ -1070,12 +1085,10 @@
                 state.assignments = rawAssignments;
                 state.outlets = (outletsRes.data || []).map(normOutlet);
 
-                // Filter out candidates already marked JOINED in candidates table
                 state.candidates = (candidatesRes.data || [])
                     .map(c => normCandidate(c, rawAssignments))
                     .filter(c => c.status !== 'JOINED');
 
-                // Attach arrivedCandidates list onto each outlet from assignments with ARRIVED status
                 state.outlets.forEach(o => {
                     const arrivedIds = rawAssignments
                         .filter(a => String(a.outlet_id) === String(o.id) && String(a.status || '').toUpperCase().includes('ARRIVED'))
@@ -1090,7 +1103,7 @@
                     id: j.id,
                     joinDate: j.join_date || j.joined_date || (j.created_at ? j.created_at.split('T')[0] : todayStr),
                     candidateId: j.candidate_code || j.candidate_id || '',
-                    name: j.candidate_name || j.full_name || j.name || '',
+                    name: j.candidate_name || j.name || j.full_name || '',
                     uniqueTag: j.unique_tag || j.identifier || '',
                     phone: j.phone || j.mobile || '',
                     outletName: j.outlet_name || '',
@@ -1125,7 +1138,6 @@
                     text: l.description || l.action || l.message || ''
                 }));
 
-                // Load staff profiles if admin
                 if (String(currentProfile?.role || '').toLowerCase() === 'admin') {
                     const profRes = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
                     if (!profRes.error) state.staffProfiles = profRes.data || [];
@@ -1169,10 +1181,6 @@
             renderAdminView();
         }
 
-        function initApp() {
-            renderAllViews();
-        }
-
         function switchTab(tabName) {
             document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
             const targetView = document.getElementById(`view-${tabName}`);
@@ -1213,11 +1221,10 @@
         }
 
         // =========================================================================
-        // 3. TAB 1: LIVE OPERATIONS, BLINKING PINGS & DAILY ACTIVE (#5, #6, #11)
+        // 3. TAB 1: LIVE OPERATIONS, BLINKING PINGS & DAILY ACTIVE (RPC WIRED)
         // =========================================================================
         function renderCommandCenter() {
             const pingList = document.getElementById('livePingOutletList');
-            // Sort blinking outlets first so urgent arrivals stay at top
             const activeOutlets = [...state.outlets]
                 .filter(o => o.status === 'OPEN')
                 .sort((a, b) => (b.arrivalPingActive === a.arrivalPingActive) ? 0 : b.arrivalPingActive ? 1 : -1);
@@ -1271,7 +1278,6 @@
                 }).join('');
             }
 
-            // Daily Active Candidates Quick List (#5)
             const dailyList = document.getElementById('dailyActiveQuickList');
             if (state.candidates.length === 0) {
                 dailyList.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">No active candidates in cloud database yet. Click "+ Add Candidate" to register.</div>`;
@@ -1294,7 +1300,7 @@
                                     <p class="text-[11px] text-slate-600 mt-0.5">${cand.role} • <span class="font-semibold">${cand.area}</span> • 📞 ${cand.phone}</p>
                                 </div>
                                 <button onclick="toggleDailyActive('${cand.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg transition ${cand.activeToday ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
-                                    ${cand.activeToday ? 'Active Today' : 'Off / Inactive'}
+                                    ${cand.activeToday ? 'Active Today' : 'Check-In Today'}
                                 </button>
                             </div>
 
@@ -1313,7 +1319,6 @@
                 }).join('');
             }
 
-            // Active Candidate History Timeline (#6)
             const historyFeed = document.getElementById('activeHistoryFeed');
             historyFeed.innerHTML = state.activeHistory.length ? state.activeHistory.map(item => `
                 <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-100">
@@ -1323,33 +1328,46 @@
             `).join('') : `<p class="text-xs text-slate-400">No cloud activity logged yet.</p>`;
         }
 
+        // Uses V5.1 RPC `check_in_candidate_today` for protected daily availability updates
         async function toggleDailyActive(candId) {
             const cand = state.candidates.find(c => String(c.id) === String(candId));
             if (!cand) return;
             const nextState = !cand.activeToday;
 
-            const { error } = await supabaseClient
-                .from('candidates')
-                .update({ is_active_today: nextState })
-                .eq('id', cand.id);
+            // Try standard V5.1 RPC parameter signatures for check_in_candidate_today
+            let rpcRes = await supabaseClient.rpc('check_in_candidate_today', {
+                p_candidate_id: cand.id,
+                p_active_today: nextState
+            });
 
-            if (error) {
-                handleDbError('Update Daily Availability', error);
+            if (rpcRes.error && rpcRes.error.message?.includes('function')) {
+                rpcRes = await supabaseClient.rpc('check_in_candidate_today', {
+                    candidate_id: cand.id
+                });
+            }
+
+            if (rpcRes.error) {
+                handleDbError('Daily Check-In RPC', rpcRes.error);
                 return;
             }
 
-            await logHistory(`${cand.name} (${cand.code}) marked as ${nextState ? 'DAILY ACTIVE' : 'INACTIVE'}.`);
+            await logHistory(`${cand.name} (${cand.code}) checked in via RPC (${nextState ? 'DAILY ACTIVE' : 'INACTIVE'}).`);
             await syncAllFromSupabase(false);
-            showToast(`${cand.name} is now ${nextState ? 'Active Today' : 'Inactive'}`, 'info');
+            showToast(`${cand.name} daily availability updated in Supabase.`, 'success');
         }
 
         async function acknowledgeOutletPing(outletId) {
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!outlet) return;
 
+            const payload = filterToLiveColumns('outlets', {
+                arrival_ping_active: false,
+                is_pinging: false
+            });
+
             const { error } = await supabaseClient
                 .from('outlets')
-                .update({ arrival_ping_active: false })
+                .update(payload)
                 .eq('id', outlet.id);
 
             if (error) {
@@ -1363,7 +1381,7 @@
         }
 
         // =========================================================================
-        // 4. TAB 2: AREA-WISE OUTLET FINDER & COMPLETED/HOLD SEPARATION (#4, #14)
+        // 4. TAB 2: AREA-WISE OUTLET FINDER & COMPLETED/HOLD SEPARATION
         // =========================================================================
         function applyQuickOutletFilter(area, role) {
             document.getElementById('filterOutletArea').value = area;
@@ -1405,7 +1423,6 @@
         }
 
         function renderOutletCard(o) {
-            // Color coding for OPEN vs HOLD vs COMPLETED (#14)
             let cardStyle = 'bg-white border-slate-200';
             let badgeStyle = 'bg-indigo-100 text-indigo-700';
             let statusLabel = 'OPEN HIRING';
@@ -1424,7 +1441,6 @@
                 cardStyle += ' outlet-ping-blink';
             }
 
-            // Count matching active candidates in same area & role
             const matchingPool = state.candidates.filter(c =>
                 c.area.toLowerCase() === o.city.toLowerCase() &&
                 c.role.toLowerCase() === o.role.toLowerCase()
@@ -1475,8 +1491,12 @@
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!outlet) return;
 
-            const updates = { status: newStatus };
-            if (newStatus !== 'OPEN') updates.arrival_ping_active = false;
+            const rawUpdates = { status: newStatus };
+            if (newStatus !== 'OPEN') {
+                rawUpdates.arrival_ping_active = false;
+                rawUpdates.is_pinging = false;
+            }
+            const updates = filterToLiveColumns('outlets', rawUpdates);
 
             const { error } = await supabaseClient
                 .from('outlets')
@@ -1495,13 +1515,12 @@
         }
 
         // =========================================================================
-        // 5. TAB 3: CANDIDATE POOL, MULTI-OUTLET ASSIGN & JOINED EXIT (#3, #8, #13)
+        // 5. TAB 3: CANDIDATE POOL, MULTI-OUTLET ASSIGN & JOINED EXIT
         // =========================================================================
         function renderCandidatesView() {
             const query = document.getElementById('candidateSearchInput').value.toLowerCase().trim();
             const areaFilter = document.getElementById('candidateAreaFilter').value;
 
-            // Detect duplicate names to highlight them clearly (#8)
             const nameCounts = {};
             state.candidates.forEach(c => {
                 const key = c.name.toLowerCase().trim();
@@ -1512,7 +1531,7 @@
                 const matchArea = areaFilter === 'ALL' || c.area.toLowerCase() === areaFilter.toLowerCase();
                 const matchQuery = !query ||
                     c.name.toLowerCase().includes(query) ||
-                    c.id.toLowerCase().includes(query) ||
+                    c.code.toLowerCase().includes(query) ||
                     c.uniqueTag.toLowerCase().includes(query) ||
                     c.phone.includes(query) ||
                     c.role.toLowerCase().includes(query);
@@ -1551,7 +1570,6 @@
                                 <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium">₹${c.salary.toLocaleString('en-IN')}/mo</span>
                             </div>
 
-                            <!-- Multi-Outlet Assignments List (#3) -->
                             <div class="mt-3 pt-3 border-t border-slate-100">
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-[11px] font-bold text-slate-500 uppercase">Assigned Outlets (${c.assignments.length})</span>
@@ -1665,14 +1683,16 @@
                 }
                 await logHistory(`Unassigned ${cand.name} (${cand.code}) from ${outlet.name}.`);
             } else {
+                const payload = filterToLiveColumns('candidate_assignments', {
+                    candidate_id: cand.id,
+                    outlet_id: outlet.id,
+                    status: 'SENT_FOR_TRIAL',
+                    assigned_by: currentUser.id
+                });
+
                 const { error } = await supabaseClient
                     .from('candidate_assignments')
-                    .insert([{
-                        candidate_id: cand.id,
-                        outlet_id: outlet.id,
-                        status: 'SENT_FOR_TRIAL',
-                        assigned_by: currentUser.id
-                    }]);
+                    .insert([payload]);
 
                 if (error) {
                     handleDbError('Assign Outlet', error);
@@ -1686,7 +1706,6 @@
             renderMultiAssignChecklist();
         }
 
-        // #11: Trigger Blinking Arrival Alert on Outlet in Supabase
         async function pingOutletArrival(candId, outletId) {
             const cand = state.candidates.find(c => String(c.id) === String(candId));
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
@@ -1704,14 +1723,21 @@
                 }
             }
 
-            const { error: oErr } = await supabaseClient
-                .from('outlets')
-                .update({ arrival_ping_active: true })
-                .eq('id', outlet.id);
+            const outletUpdate = filterToLiveColumns('outlets', {
+                arrival_ping_active: true,
+                is_pinging: true
+            });
 
-            if (oErr) {
-                handleDbError('Ping Outlet Alert', oErr);
-                return;
+            if (Object.keys(outletUpdate).length > 0) {
+                const { error: oErr } = await supabaseClient
+                    .from('outlets')
+                    .update(outletUpdate)
+                    .eq('id', outlet.id);
+
+                if (oErr) {
+                    handleDbError('Ping Outlet Alert', oErr);
+                    return;
+                }
             }
 
             await logHistory(`🚨 PING: ${cand.name} (${cand.code}) arrived at ${outlet.name} (${outlet.city})!`);
@@ -1723,40 +1749,49 @@
             showToast(`Blinking arrival ping activated for ${outlet.name}!`, 'warning');
         }
 
-        // #13: Joined Candidate Exits Active List & Auto-Fills Joined Sheet in Supabase
         async function confirmCandidateJoined(candId, outletId) {
             const cand = state.candidates.find(c => String(c.id) === String(candId));
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!cand || !outlet) return;
 
             // 1. Insert into joined_candidates table
+            const joinPayload = filterToLiveColumns('joined_candidates', {
+                join_date: todayStr,
+                joined_date: todayStr,
+                candidate_id: cand.id,
+                candidate_code: cand.code,
+                candidate_name: cand.name,
+                name: cand.name,
+                unique_tag: cand.uniqueTag,
+                phone: cand.phone,
+                outlet_id: outlet.id,
+                outlet_name: outlet.name,
+                city: outlet.city,
+                area: outlet.city,
+                role: outlet.role,
+                agreed_salary: outlet.salary,
+                salary: outlet.salary,
+                fee_status: '₹3,500 Pending Invoice',
+                recorded_by: currentUser.id
+            });
+
             const { error: joinErr } = await supabaseClient
                 .from('joined_candidates')
-                .insert([{
-                    join_date: todayStr,
-                    candidate_id: cand.id,
-                    candidate_code: cand.code,
-                    candidate_name: cand.name,
-                    unique_tag: cand.uniqueTag,
-                    phone: cand.phone,
-                    outlet_id: outlet.id,
-                    outlet_name: outlet.name,
-                    city: outlet.city,
-                    role: outlet.role,
-                    agreed_salary: outlet.salary,
-                    fee_status: '₹3,500 Pending Invoice',
-                    recorded_by: currentUser.id
-                }]);
+                .insert([joinPayload]);
 
             if (joinErr) {
                 handleDbError('Confirm Joining', joinErr);
                 return;
             }
 
-            // 2. Mark candidate as JOINED so they exit the active pool
+            // 2. Mark candidate as JOINED (using V5.1 `active_today` column)
+            const candUpdate = filterToLiveColumns('candidates', {
+                status: 'JOINED',
+                active_today: false
+            });
             await supabaseClient
                 .from('candidates')
-                .update({ status: 'JOINED', is_active_today: false })
+                .update(candUpdate)
                 .eq('id', cand.id);
 
             // 3. Update assignment status
@@ -1771,27 +1806,31 @@
             // 4. Increment outlet filled count & auto-complete if openings reached
             const newFilled = outlet.filled + 1;
             const nextOutletStatus = newFilled >= outlet.openings ? 'COMPLETED' : 'OPEN';
+            const outUpdate = filterToLiveColumns('outlets', {
+                filled: newFilled,
+                filled_count: newFilled,
+                status: nextOutletStatus,
+                arrival_ping_active: false,
+                is_pinging: false
+            });
             await supabaseClient
                 .from('outlets')
-                .update({
-                    filled: newFilled,
-                    status: nextOutletStatus,
-                    arrival_ping_active: false
-                })
+                .update(outUpdate)
                 .eq('id', outlet.id);
 
             // 5. Generate automatic commission entry in payments table
-            await supabaseClient
-                .from('payments')
-                .insert([{
-                    payment_date: todayStr,
-                    party_name: `${outlet.name} (${outlet.city})`,
-                    payment_type: 'Outlet Commission',
-                    amount: 3500,
-                    notes: `Placement fee for ${cand.name} (${cand.code})`,
-                    status: 'PENDING',
-                    created_by: currentUser.id
-                }]);
+            const payPayload = filterToLiveColumns('payments', {
+                payment_date: todayStr,
+                party_name: `${outlet.name} (${outlet.city})`,
+                party: `${outlet.name} (${outlet.city})`,
+                payment_type: 'Outlet Commission',
+                type: 'Outlet Commission',
+                amount: 3500,
+                notes: `Placement fee for ${cand.name} (${cand.code})`,
+                status: 'PENDING',
+                created_by: currentUser.id
+            });
+            await supabaseClient.from('payments').insert([payPayload]);
 
             await logHistory(`✅ JOINED: ${cand.name} (${cand.code}) joined ${outlet.name} (${outlet.city}). Moved to Joined Sheet.`);
             await pushNotification('✅ Candidate Joined & Archived', `${cand.name} exited active list and filled Joined Sheet for ${outlet.name}.`, 'INFO');
@@ -1801,7 +1840,7 @@
         }
 
         // =========================================================================
-        // 6. TAB 4 & 5: JOINED SHEET & PAYMENTS LEDGER (#7, #9, #13)
+        // 6. TAB 4 & 5: JOINED SHEET & PAYMENTS LEDGER
         // =========================================================================
         function renderJoinedView() {
             const dateFilter = document.getElementById('joinedDateFilter').value;
@@ -1906,7 +1945,7 @@
         }
 
         // =========================================================================
-        // 7. GEMINI AI CANDIDATE ENTRY TOOL (#10)
+        // 7. GEMINI AI CANDIDATE ENTRY TOOL
         // =========================================================================
         function openAiModal() {
             openModal('aiEntryModal');
@@ -1965,20 +2004,26 @@
                 }
 
                 const candCode = `CND-${Math.floor(1005 + Math.random() * 8990)}`;
+                const rawPayload = {
+                    candidate_code: candCode,
+                    name: extracted.name || 'New Candidate',
+                    full_name: extracted.name || 'New Candidate',
+                    unique_tag: extracted.uniqueTag || 'Verified via AI Call',
+                    phone: extracted.phone || '9800000000',
+                    role: extracted.role || 'Kitchen Helper',
+                    area: extracted.area || 'Thane',
+                    preferred_area: extracted.area || 'Thane',
+                    salary: Number(extracted.salary) || 14500,
+                    expected_salary: Number(extracted.salary) || 14500,
+                    active_today: true,
+                    status: 'ACTIVE',
+                    created_by: currentUser.id
+                };
+                const insertPayload = filterToLiveColumns('candidates', rawPayload);
+
                 const { data: insertedCands, error } = await supabaseClient
                     .from('candidates')
-                    .insert([{
-                        candidate_code: candCode,
-                        full_name: extracted.name || 'New Candidate',
-                        unique_tag: extracted.uniqueTag || 'Verified via AI Call',
-                        phone: extracted.phone || '9800000000',
-                        role: extracted.role || 'Kitchen Helper',
-                        preferred_area: extracted.area || 'Thane',
-                        expected_salary: Number(extracted.salary) || 14500,
-                        is_active_today: true,
-                        status: 'ACTIVE',
-                        created_by: currentUser.id
-                    }])
+                    .insert([insertPayload])
                     .select();
 
                 if (error) {
@@ -1994,14 +2039,13 @@
                 );
 
                 if (savedCand && matchedOutlet) {
-                    await supabaseClient
-                        .from('candidate_assignments')
-                        .insert([{
-                            candidate_id: savedCand.id,
-                            outlet_id: matchedOutlet.id,
-                            status: 'AI_AUTO_MATCHED',
-                            assigned_by: currentUser.id
-                        }]);
+                    const assignPayload = filterToLiveColumns('candidate_assignments', {
+                        candidate_id: savedCand.id,
+                        outlet_id: matchedOutlet.id,
+                        status: 'AI_AUTO_MATCHED',
+                        assigned_by: currentUser.id
+                    });
+                    await supabaseClient.from('candidate_assignments').insert([assignPayload]);
                 }
 
                 await logHistory(`🤖 AI Entry: Added ${extracted.name} (${candCode}) for ${extracted.role} in ${extracted.area}${matchedOutlet ? ` & auto-matched to ${matchedOutlet.name}` : ''}.`);
@@ -2096,7 +2140,7 @@
         }
 
         // =========================================================================
-        // 8. MANUAL SUPABASE FORM HANDLERS, ADMIN TOOLS & UTILITIES
+        // 8. MANUAL SUPABASE FORM HANDLERS (V5.1 Schema Compliant)
         // =========================================================================
         async function saveManualCandidate(e) {
             e.preventDefault();
@@ -2114,20 +2158,27 @@
                 const salary = Number(document.getElementById('candSalary').value) || 14000;
                 const activeToday = document.getElementById('candActiveToday').checked;
 
+                // Uses V5.1 `active_today` column and schema-introspected fields
+                const rawPayload = {
+                    candidate_code: candCode,
+                    name: name,
+                    full_name: name,
+                    unique_tag: uniqueTag,
+                    phone: phone,
+                    role: role,
+                    area: area,
+                    preferred_area: area,
+                    salary: salary,
+                    expected_salary: salary,
+                    active_today: activeToday,
+                    status: 'ACTIVE',
+                    created_by: currentUser.id
+                };
+                const insertPayload = filterToLiveColumns('candidates', rawPayload);
+
                 const { error } = await supabaseClient
                     .from('candidates')
-                    .insert([{
-                        candidate_code: candCode,
-                        full_name: name,
-                        unique_tag: uniqueTag,
-                        phone: phone,
-                        role: role,
-                        preferred_area: area,
-                        expected_salary: salary,
-                        is_active_today: activeToday,
-                        status: 'ACTIVE',
-                        created_by: currentUser.id
-                    }]);
+                    .insert([insertPayload]);
 
                 if (error) {
                     handleDbError('Register Candidate', error);
@@ -2161,22 +2212,30 @@
                 const salary = Number(document.getElementById('outSalary').value) || 15000;
                 const manager = document.getElementById('outManager').value.trim();
 
+                const rawPayload = {
+                    outlet_code: outCode,
+                    name: name,
+                    outlet_name: name,
+                    city: city,
+                    area: city,
+                    locality: locality,
+                    address: locality,
+                    role: role,
+                    position: role,
+                    openings: openings,
+                    vacancies: openings,
+                    filled: 0,
+                    salary: salary,
+                    manager: manager,
+                    status: 'OPEN',
+                    arrival_ping_active: false,
+                    created_by: currentUser.id
+                };
+                const insertPayload = filterToLiveColumns('outlets', rawPayload);
+
                 const { error } = await supabaseClient
                     .from('outlets')
-                    .insert([{
-                        outlet_code: outCode,
-                        name: name,
-                        city: city,
-                        locality: locality,
-                        role: role,
-                        openings: openings,
-                        filled: 0,
-                        salary: salary,
-                        manager: manager,
-                        status: 'OPEN',
-                        arrival_ping_active: false,
-                        created_by: currentUser.id
-                    }]);
+                    .insert([insertPayload]);
 
                 if (error) {
                     handleDbError('Add Outlet', error);
@@ -2208,17 +2267,22 @@
                 const status = document.getElementById('payStatus').value;
                 const note = document.getElementById('payNote').value.trim() || 'Recorded manually';
 
+                const rawPayload = {
+                    payment_date: todayStr,
+                    party_name: party,
+                    party: party,
+                    payment_type: type,
+                    type: type,
+                    amount: amount,
+                    status: status,
+                    notes: note,
+                    created_by: currentUser.id
+                };
+                const insertPayload = filterToLiveColumns('payments', rawPayload);
+
                 const { error } = await supabaseClient
                     .from('payments')
-                    .insert([{
-                        payment_date: todayStr,
-                        party_name: party,
-                        payment_type: type,
-                        amount: amount,
-                        status: status,
-                        notes: note,
-                        created_by: currentUser.id
-                    }]);
+                    .insert([insertPayload]);
 
                 if (error) {
                     handleDbError('Record Payment', error);
@@ -2245,7 +2309,7 @@
             tbody.innerHTML = state.staffProfiles.length ? state.staffProfiles.map(p => `
                 <tr class="hover:bg-slate-50">
                     <td class="py-2.5 px-3">
-                        <span class="font-bold text-slate-900 block">${p.full_name || 'Staff Member'}</span>
+                        <span class="font-bold text-slate-900 block">${p.full_name || p.name || 'Staff Member'}</span>
                         <span class="text-xs text-slate-500">${p.email || ''}</span>
                     </td>
                     <td class="py-2.5 px-3">
@@ -2286,22 +2350,30 @@
             showToast(`Staff account ${!currentlyActive ? 'activated' : 'deactivated'}.`, 'info');
         }
 
-        // Notifications & History Helpers (Persisted to Supabase)
         async function logHistory(text) {
             if (!currentUser) return;
-            await supabaseClient.from('activity_logs').insert([{
+            const payload = filterToLiveColumns('activity_logs', {
                 user_id: currentUser.id,
-                description: text
-            }]);
+                description: text,
+                action: text,
+                message: text
+            });
+            if (Object.keys(payload).length > 0) {
+                await supabaseClient.from('activity_logs').insert([payload]);
+            }
         }
 
         async function pushNotification(title, desc, type) {
-            await supabaseClient.from('notifications').insert([{
+            const payload = filterToLiveColumns('notifications', {
                 title: title,
                 message: desc,
+                description: desc,
                 type: type,
                 is_read: false
-            }]);
+            });
+            if (Object.keys(payload).length > 0) {
+                await supabaseClient.from('notifications').insert([payload]);
+            }
         }
 
         function renderNotifications() {
@@ -2364,7 +2436,7 @@
             toast.className = `pointer-events-auto px-4 py-3 rounded-xl border-l-4 shadow-xl text-xs font-semibold flex items-center justify-between gap-3 transition-all ${colors[type] || colors.info}`;
             toast.innerHTML = `<span>${message}</span><button onclick="this.parentElement.remove()" class="opacity-70 hover:opacity-100"><i class="fa-solid fa-xmark"></i></button>`;
             container.appendChild(toast);
-            setTimeout(() => toast.remove(), 4000);
+            setTimeout(() => toast.remove(), 4500);
         }
 
         window.onload = bootstrapAuthSession;
