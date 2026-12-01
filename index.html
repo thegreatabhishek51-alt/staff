@@ -2011,9 +2011,7 @@
                     unique_tag: extracted.uniqueTag || 'Verified via AI Call',
                     phone: extracted.phone || '9800000000',
                     role: extracted.role || 'Kitchen Helper',
-                    area: extracted.area || 'Thane',
                     preferred_area: extracted.area || 'Thane',
-                    salary: Number(extracted.salary) || 14500,
                     expected_salary: Number(extracted.salary) || 14500,
                     active_today: true,
                     status: 'ACTIVE',
@@ -2154,11 +2152,11 @@
                 const uniqueTag = document.getElementById('candTag').value.trim();
                 const phone = document.getElementById('candPhone').value.trim();
                 const role = document.getElementById('candRole').value;
-                const area = document.getElementById('candArea').value;
+                const preferredArea = document.getElementById('candArea').value;
                 const salary = Number(document.getElementById('candSalary').value) || 14000;
                 const activeToday = document.getElementById('candActiveToday').checked;
 
-                // Uses V5.1 `active_today` column and schema-introspected fields
+                // Strictly uses V5.1 `preferred_area` and `active_today` columns
                 const rawPayload = {
                     candidate_code: candCode,
                     name: name,
@@ -2166,9 +2164,7 @@
                     unique_tag: uniqueTag,
                     phone: phone,
                     role: role,
-                    area: area,
-                    preferred_area: area,
-                    salary: salary,
+                    preferred_area: preferredArea,
                     expected_salary: salary,
                     active_today: activeToday,
                     status: 'ACTIVE',
