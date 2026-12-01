@@ -183,6 +183,9 @@
                 <button onclick="switchTab('payments')" id="tab-payments" class="nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
                     <i class="fa-solid fa-indian-rupee-sign"></i> Payments & Ledger
                 </button>
+                <button onclick="switchTab('admin')" id="tab-admin" class="hidden nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-user-shield text-amber-400"></i> Staff & Audit Logs
+                </button>
             </div>
         </div>
     </header>
@@ -506,6 +509,43 @@
             </div>
         </div>
 
+        <!-- ===================================================================== -->
+        <!-- TAB 6: ADMIN STAFF MANAGEMENT & AUDIT LOGS (Admin Role Only)          -->
+        <!-- ===================================================================== -->
+        <div id="view-admin" class="tab-view hidden space-y-5">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Staff & Role Access (Profiles)</h2>
+                            <p class="text-xs text-slate-500">Manage active/inactive status for recruiters & administrators.</p>
+                        </div>
+                        <button onclick="syncAllFromSupabase(true)" class="text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl">
+                            <i class="fa-solid fa-rotate mr-1"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto mt-4">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 text-xs uppercase">
+                                    <th class="py-2.5 px-3 rounded-tl-xl">Name / Email</th>
+                                    <th class="py-2.5 px-3">Role</th>
+                                    <th class="py-2.5 px-3">Status</th>
+                                    <th class="py-2.5 px-3 rounded-tr-xl text-right">Access</th>
+                                </tr>
+                            </thead>
+                            <tbody id="staffProfilesTableBody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+                    <h2 class="text-base font-bold text-slate-900 pb-3 border-b border-slate-100">Cloud Audit & Activity Logs</h2>
+                    <div id="adminAuditLogsList" class="mt-3 space-y-2 max-h-[420px] overflow-y-auto text-xs"></div>
+                </div>
+            </div>
+        </div>
+
     </main>
 
     <!-- ========================================================================= -->
@@ -616,6 +656,159 @@
                         <select id="candArea" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="Thane">Thane</option>
                             <option value="Mumbai">Mumbai</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Navi Mumbai">Navi Mumbai</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Expected Salary (₹/mo) *</label>
+                        <input type="number" id="candSalary" required value="14500" min="5000" step="500" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="candActiveToday" checked class="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500">
+                    <label for="candActiveToday" class="text-xs font-semibold text-slate-700">Mark as Daily Active Today (Ready for trial)</label>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('candidateModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" id="saveCandBtn" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm">Save Candidate to Cloud</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- ADD OUTLET REQUIREMENT MODAL (#1, #4)                                     -->
+    <!-- ========================================================================= -->
+    <div id="outletModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Add New Outlet Requirement</h3>
+                <button onclick="closeModal('outletModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveNewOutlet(event)" class="p-5 space-y-3.5 text-sm">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Outlet / Restaurant Name *</label>
+                        <input type="text" id="outName" required placeholder="e.g., Spice Villa Bistro" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">City / Region *</label>
+                        <select id="outCity" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Thane">Thane</option>
+                            <option value="Mumbai">Mumbai</option>
+                            <option value="Pune">Pune</option>
+                            <option value="Navi Mumbai">Navi Mumbai</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Locality / Area *</label>
+                        <input type="text" id="outLocality" required placeholder="e.g., Hiranandani Estate" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Role Needed *</label>
+                        <select id="outRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Kitchen Helper">Kitchen Helper</option>
+                            <option value="Tandoor Chef">Tandoor Chef</option>
+                            <option value="Steward / Waiter">Steward / Waiter</option>
+                            <option value="Housekeeping">Housekeeping</option>
+                            <option value="Delivery Rider">Delivery Rider</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Openings *</label>
+                        <input type="number" id="outOpenings" required value="2" min="1" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Salary (₹/mo) *</label>
+                        <input type="number" id="outSalary" required value="15000" min="5000" step="500" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Manager Contact</label>
+                        <input type="text" id="outManager" placeholder="Name & Phone" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('outletModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" id="saveOutletBtn" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">Save Outlet to Cloud</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- MULTI-OUTLET ASSIGNMENT & ARRIVAL PING MODAL (#3, #11)                    -->
+    <!-- ========================================================================= -->
+    <div id="multiAssignModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h3 class="font-bold text-base">Assign Multiple Outlets & Ping Arrival</h3>
+                    <p id="assignModalSubtitle" class="text-xs text-slate-300 mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('multiAssignModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="assignOutletsChecklist" class="p-5 space-y-2.5 max-h-[65vh] overflow-y-auto">
+                <!-- Populated dynamically -->
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeModal('multiAssignModal')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- RECORD PAYMENT MODAL (#9)                                                 -->
+    <!-- ========================================================================= -->
+    <div id="paymentModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+            <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Record Payment / Commission</h3>
+                <button onclick="closeModal('paymentModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveNewPayment(event)" class="p-5 space-y-3.5 text-sm">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Party Name (Outlet or Candidate) *</label>
+                    <input type="text" id="payParty" required placeholder="e.g., Urban Tadka Bistro (Thane)" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Payment Type *</label>
+                        <select id="payType" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="Outlet Commission">Outlet Commission</option>
+                            <option value="Travel Allowance">Travel Allowance</option>
+                            <option value="Candidate Advance">Candidate Advance</option>
+                            <option value="Refund / Adjustment">Refund / Adjustment</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Amount (₹) *</label>
+                        <input type="number" id="payAmount" required min="1" placeholder="3500" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status *</label>
+                        <select id="payStatus" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="PENDING">PENDING</option>
+                            <option value="PAID">PAID</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Transaction / Reference Note</label>
+                    <input type="text" id="payNote" placeholder="e.g., UPI Ref #99281 or Invoice #104" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+                <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+                    <button type="button" onclick="closeModal('paymentModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
+                    <button type="submit" id="savePaymentBtn" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">Save Payment to Cloud</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     </div> <!-- End #protectedAppShell -->
 
     <script>
@@ -663,12 +856,18 @@
             currentUser = user;
             currentProfile = profile;
             document.getElementById('currentUserName').textContent = profile.full_name || user.email;
-            document.getElementById('currentUserRole').textContent = profile.role || 'EMPLOYEE';
+            document.getElementById('currentUserRole').textContent = (profile.role || 'EMPLOYEE').toUpperCase();
+
+            // Reveal Admin Tab only for admin role
+            const isAdmin = String(profile.role || '').toLowerCase() === 'admin';
+            document.getElementById('tab-admin').classList.toggle('hidden', !isAdmin);
 
             document.getElementById('authGateOverlay').classList.add('hidden');
             document.getElementById('protectedAppShell').classList.remove('hidden');
             document.getElementById('protectedAppShell').classList.add('flex');
-            initApp();
+
+            setupRealtimeSync();
+            syncAllFromSupabase(false);
         }
 
         async function verifyUserProfileAndAccess(session) {
@@ -774,241 +973,192 @@
         }
 
         // =========================================================================
-        // 1. INITIAL OPERATIONAL DATA STATE (Covers all 14 requirements)
+        // 1. SUPABASE CLOUD DATA ENGINE & REALTIME SYNC (Replaces hardcoded state)
         // =========================================================================
         const todayStr = new Date().toISOString().split('T')[0];
 
         let state = {
-            outlets: [
-                {
-                    id: 'OUT-101',
-                    name: 'Urban Tadka Bistro',
-                    city: 'Thane',
-                    locality: 'Ghodbunder Road',
-                    role: 'Kitchen Helper',
-                    openings: 3,
-                    filled: 1,
-                    salary: 14500,
-                    manager: 'Vikram Joshi (9820445511)',
-                    status: 'OPEN', // OPEN | HOLD | COMPLETED
-                    arrivalPingActive: true,
-                    arrivedCandidates: ['CND-1001']
-                },
-                {
-                    id: 'OUT-102',
-                    name: 'Coastal Curry House',
-                    city: 'Mumbai',
-                    locality: 'Andheri West',
-                    role: 'Kitchen Helper',
-                    openings: 2,
-                    filled: 0,
-                    salary: 16000,
-                    manager: 'Neha Deshmukh (9819223344)',
-                    status: 'OPEN',
-                    arrivalPingActive: false,
-                    arrivedCandidates: []
-                },
-                {
-                    id: 'OUT-103',
-                    name: 'Deccan Spice Kitchen',
-                    city: 'Pune',
-                    locality: 'Koregaon Park',
-                    role: 'Kitchen Helper',
-                    openings: 4,
-                    filled: 2,
-                    salary: 14000,
-                    manager: 'Rohan Kulkarni (9765112233)',
-                    status: 'OPEN',
-                    arrivalPingActive: true,
-                    arrivedCandidates: ['CND-1003']
-                },
-                {
-                    id: 'OUT-104',
-                    name: 'Royal Tandoor Lounge',
-                    city: 'Thane',
-                    locality: 'Naupada',
-                    role: 'Tandoor Chef',
-                    openings: 1,
-                    filled: 0,
-                    salary: 22000,
-                    manager: 'Sameer Shah (9821998877)',
-                    status: 'HOLD', // Separated in UI (#14)
-                    arrivalPingActive: false,
-                    arrivedCandidates: []
-                },
-                {
-                    id: 'OUT-105',
-                    name: 'Bandra Bay Cafe',
-                    city: 'Mumbai',
-                    locality: 'Bandra West',
-                    role: 'Steward / Waiter',
-                    openings: 2,
-                    filled: 2,
-                    salary: 17500,
-                    manager: 'Priya Nair (9920114455)',
-                    status: 'COMPLETED', // Separated in UI (#14)
-                    arrivalPingActive: false,
-                    arrivedCandidates: []
-                }
-            ],
-
-            // Active Candidates Pool (Demonstrating Same-Name Disambiguation #8 & Multi-Outlet #3)
-            candidates: [
-                {
-                    id: 'CND-1001',
-                    name: 'Rahul Sharma',
-                    uniqueTag: 'S/O Suresh • Bihar',
-                    phone: '9820112233',
-                    role: 'Kitchen Helper',
-                    area: 'Thane',
-                    salary: 14500,
-                    activeToday: true,
-                    assignments: [
-                        { outletId: 'OUT-101', status: 'ARRIVED_AT_OUTLET', updatedAt: '10:30 AM' },
-                        { outletId: 'OUT-102', status: 'BACKUP_LINED_UP', updatedAt: '09:15 AM' }
-                    ]
-                },
-                {
-                    id: 'CND-1002',
-                    name: 'Rahul Sharma',
-                    uniqueTag: 'S/O Ramesh • Nashik',
-                    phone: '9764889900',
-                    role: 'Kitchen Helper',
-                    area: 'Mumbai',
-                    salary: 16000,
-                    activeToday: true,
-                    assignments: [
-                        { outletId: 'OUT-102', status: 'SENT_FOR_TRIAL', updatedAt: '11:05 AM' }
-                    ]
-                },
-                {
-                    id: 'CND-1003',
-                    name: 'Amit Patil',
-                    uniqueTag: 'S/O Prakash • Satara',
-                    phone: '9545123456',
-                    role: 'Kitchen Helper',
-                    area: 'Pune',
-                    salary: 14000,
-                    activeToday: true,
-                    assignments: [
-                        { outletId: 'OUT-103', status: 'ARRIVED_AT_OUTLET', updatedAt: '11:40 AM' }
-                    ]
-                },
-                {
-                    id: 'CND-1004',
-                    name: 'Deepak Yadav',
-                    uniqueTag: 'S/O Vinod • Gorakhpur',
-                    phone: '9167554433',
-                    role: 'Kitchen Helper',
-                    area: 'Thane',
-                    salary: 14000,
-                    activeToday: false,
-                    assignments: []
-                }
-            ],
-
-            // Joined Candidates Date-Wise Sheet (#7, #13)
-            joinedCandidates: [
-                {
-                    joinDate: todayStr,
-                    candidateId: 'CND-0994',
-                    name: 'Suresh Verma',
-                    uniqueTag: 'S/O Mohan • Lucknow',
-                    phone: '9833001122',
-                    outletName: 'Bandra Bay Cafe',
-                    city: 'Mumbai',
-                    role: 'Steward / Waiter',
-                    salary: 17500,
-                    feeStatus: '₹4,500 Billed'
-                },
-                {
-                    joinDate: '2026-11-26',
-                    candidateId: 'CND-0989',
-                    name: 'Karan Singh',
-                    uniqueTag: 'S/O Harpal • Punjab',
-                    phone: '9811223344',
-                    outletName: 'Urban Tadka Bistro',
-                    city: 'Thane',
-                    role: 'Kitchen Helper',
-                    salary: 14500,
-                    feeStatus: '₹3,500 Paid'
-                }
-            ],
-
-            // Active Candidate Movement History (#6)
-            activeHistory: [
-                { time: '11:40 AM', text: 'Amit Patil (CND-1003) arrived at Deccan Spice Kitchen (Pune) — Ping Triggered!' },
-                { time: '11:05 AM', text: 'Rahul Sharma [S/O Ramesh] (CND-1002) sent for trial to Coastal Curry House (Mumbai).' },
-                { time: '10:30 AM', text: 'Rahul Sharma [S/O Suresh] (CND-1001) arrived at Urban Tadka Bistro (Thane) — Ping Triggered!' },
-                { time: '09:15 AM', text: 'Daily Active Check-in completed for 3 candidates.' }
-            ],
-
-            // Payments & Ledger (#9)
-            payments: [
-                {
-                    id: 'PAY-501',
-                    date: todayStr,
-                    party: 'Urban Tadka Bistro (Thane)',
-                    type: 'Outlet Commission',
-                    amount: 3500,
-                    note: 'UPI Ref #884920 - Karan Singh Joining',
-                    status: 'PAID'
-                },
-                {
-                    id: 'PAY-502',
-                    date: todayStr,
-                    party: 'Bandra Bay Cafe (Mumbai)',
-                    type: 'Outlet Commission',
-                    amount: 4500,
-                    note: 'Invoice #INV-209 - Suresh Verma Joining',
-                    status: 'PENDING'
-                },
-                {
-                    id: 'PAY-503',
-                    date: '2026-11-26',
-                    party: 'Rahul Sharma [CND-1001]',
-                    type: 'Travel Allowance',
-                    amount: 300,
-                    note: 'Cash advance for Thane trial',
-                    status: 'PAID'
-                }
-            ],
-
-            // Notification Alerts (#12)
-            notifications: [
-                {
-                    id: 'N-1',
-                    title: 'Candidate Arrived at Outlet!',
-                    desc: 'Rahul Sharma (CND-1001) reached Urban Tadka Bistro, Thane.',
-                    time: 'Just now',
-                    unread: true,
-                    type: 'PING'
-                },
-                {
-                    id: 'N-2',
-                    title: 'Candidate Arrived at Outlet!',
-                    desc: 'Amit Patil (CND-1003) reached Deccan Spice Kitchen, Pune.',
-                    time: '12 mins ago',
-                    unread: true,
-                    type: 'PING'
-                },
-                {
-                    id: 'N-3',
-                    title: 'Outlet Requirement Completed',
-                    desc: 'Bandra Bay Cafe (Mumbai) filled all 2 Steward positions.',
-                    time: '1 hr ago',
-                    unread: true,
-                    type: 'INFO'
-                }
-            ]
+            outlets: [],
+            candidates: [],
+            assignments: [],
+            joinedCandidates: [],
+            activeHistory: [],
+            payments: [],
+            notifications: [],
+            staffProfiles: []
         };
+
+        let realtimeChannel = null;
+        let isSyncing = false;
+
+        // Helper to normalize DB row fields across snake_case / camelCase V5.1 columns
+        function normOutlet(row) {
+            return {
+                raw: row,
+                id: row.id,
+                code: row.outlet_code || row.code || String(row.id).slice(0, 8),
+                name: row.name || row.outlet_name || 'Unnamed Outlet',
+                city: row.city || row.area || 'Thane',
+                locality: row.locality || row.address || '',
+                role: row.role || row.position || 'Kitchen Helper',
+                openings: Number(row.openings ?? row.vacancies ?? 1),
+                filled: Number(row.filled ?? row.filled_count ?? 0),
+                salary: Number(row.salary ?? row.monthly_salary ?? 15000),
+                manager: row.manager || row.contact_person || '',
+                status: String(row.status || 'OPEN').toUpperCase(),
+                arrivalPingActive: Boolean(row.arrival_ping_active ?? row.is_pinging ?? false)
+            };
+        }
+
+        function normCandidate(row, allAssignments) {
+            const myAssigns = allAssignments.filter(a => String(a.candidate_id) === String(row.id));
+            return {
+                raw: row,
+                id: row.id,
+                code: row.candidate_code || row.code || String(row.id).slice(0, 8),
+                name: row.full_name || row.name || 'Unnamed Candidate',
+                uniqueTag: row.unique_tag || row.father_name || row.identifier || 'Verified',
+                phone: row.phone || row.mobile || '',
+                role: row.role || row.primary_role || 'Kitchen Helper',
+                area: row.preferred_area || row.area || row.city || 'Thane',
+                salary: Number(row.expected_salary ?? row.salary ?? 14500),
+                activeToday: Boolean(row.is_active_today ?? row.active_today ?? true),
+                status: String(row.status || 'ACTIVE').toUpperCase(),
+                assignments: myAssigns.map(a => ({
+                    id: a.id,
+                    outletId: a.outlet_id,
+                    status: String(a.status || 'SENT_FOR_TRIAL').toUpperCase(),
+                    updatedAt: a.updated_at ? new Date(a.updated_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : ''
+                }))
+            };
+        }
+
+        function handleDbError(context, error) {
+            console.error(`[StaffFlow Supabase Error - ${context}]:`, error);
+            const msg = error?.message || error?.details || 'Database permission or schema error.';
+            showToast(`${context}: ${msg}`, 'warning');
+        }
+
+        async function syncAllFromSupabase(showFeedback = false) {
+            if (isSyncing || !currentUser) return;
+            isSyncing = true;
+
+            try {
+                const [
+                    outletsRes,
+                    candidatesRes,
+                    assignmentsRes,
+                    joinedRes,
+                    paymentsRes,
+                    notifsRes,
+                    logsRes
+                ] = await Promise.all([
+                    supabaseClient.from('outlets').select('*').order('created_at', { ascending: false }),
+                    supabaseClient.from('candidates').select('*').order('created_at', { ascending: false }),
+                    supabaseClient.from('candidate_assignments').select('*').order('created_at', { ascending: false }),
+                    supabaseClient.from('joined_candidates').select('*').order('created_at', { ascending: false }),
+                    supabaseClient.from('payments').select('*').order('created_at', { ascending: false }),
+                    supabaseClient.from('notifications').select('*').order('created_at', { ascending: false }).limit(30),
+                    supabaseClient.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(40)
+                ]);
+
+                if (outletsRes.error) handleDbError('Load Outlets', outletsRes.error);
+                if (candidatesRes.error) handleDbError('Load Candidates', candidatesRes.error);
+                if (assignmentsRes.error) console.warn('Assignments query info:', assignmentsRes.error.message);
+
+                const rawAssignments = assignmentsRes.data || [];
+                state.assignments = rawAssignments;
+                state.outlets = (outletsRes.data || []).map(normOutlet);
+
+                // Filter out candidates already marked JOINED in candidates table
+                state.candidates = (candidatesRes.data || [])
+                    .map(c => normCandidate(c, rawAssignments))
+                    .filter(c => c.status !== 'JOINED');
+
+                // Attach arrivedCandidates list onto each outlet from assignments with ARRIVED status
+                state.outlets.forEach(o => {
+                    const arrivedIds = rawAssignments
+                        .filter(a => String(a.outlet_id) === String(o.id) && String(a.status || '').toUpperCase().includes('ARRIVED'))
+                        .map(a => a.candidate_id);
+                    o.arrivedCandidates = arrivedIds;
+                    if (arrivedIds.length > 0 && o.status === 'OPEN') {
+                        o.arrivalPingActive = true;
+                    }
+                });
+
+                state.joinedCandidates = (joinedRes.data || []).map(j => ({
+                    id: j.id,
+                    joinDate: j.join_date || j.joined_date || (j.created_at ? j.created_at.split('T')[0] : todayStr),
+                    candidateId: j.candidate_code || j.candidate_id || '',
+                    name: j.candidate_name || j.full_name || j.name || '',
+                    uniqueTag: j.unique_tag || j.identifier || '',
+                    phone: j.phone || j.mobile || '',
+                    outletName: j.outlet_name || '',
+                    city: j.city || j.area || '',
+                    role: j.role || '',
+                    salary: Number(j.agreed_salary ?? j.salary ?? 0),
+                    feeStatus: j.fee_status || j.commission_status || 'Recorded'
+                }));
+
+                state.payments = (paymentsRes.data || []).map(p => ({
+                    id: p.id,
+                    code: p.payment_code || String(p.id).slice(0, 8),
+                    date: p.payment_date || (p.created_at ? p.created_at.split('T')[0] : todayStr),
+                    party: p.party_name || p.party || 'N/A',
+                    type: p.payment_type || p.type || 'Outlet Commission',
+                    amount: Number(p.amount ?? 0),
+                    note: p.notes || p.note || '',
+                    status: String(p.status || 'PENDING').toUpperCase()
+                }));
+
+                state.notifications = (notifsRes.data || []).map(n => ({
+                    id: n.id,
+                    title: n.title || 'Alert',
+                    desc: n.message || n.description || '',
+                    time: n.created_at ? new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+                    unread: !Boolean(n.is_read),
+                    type: String(n.type || 'INFO').toUpperCase()
+                }));
+
+                state.activeHistory = (logsRes.data || []).map(l => ({
+                    time: l.created_at ? new Date(l.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
+                    text: l.description || l.action || l.message || ''
+                }));
+
+                // Load staff profiles if admin
+                if (String(currentProfile?.role || '').toLowerCase() === 'admin') {
+                    const profRes = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
+                    if (!profRes.error) state.staffProfiles = profRes.data || [];
+                }
+
+                renderAllViews();
+                if (showFeedback) showToast('Cloud data synchronized with Supabase.', 'success');
+            } catch (err) {
+                handleDbError('Cloud Sync', err);
+            } finally {
+                isSyncing = false;
+            }
+        }
+
+        function setupRealtimeSync() {
+            if (realtimeChannel) return;
+            realtimeChannel = supabaseClient
+                .channel('staffflow-cloud-sync')
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'outlets' }, () => syncAllFromSupabase(false))
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'candidates' }, () => syncAllFromSupabase(false))
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'candidate_assignments' }, () => syncAllFromSupabase(false))
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'joined_candidates' }, () => syncAllFromSupabase(false))
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => syncAllFromSupabase(false))
+                .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => syncAllFromSupabase(false))
+                .subscribe();
+        }
 
         let activeAssignCandidateId = null;
 
         // =========================================================================
         // 2. CORE RENDERING & NAVIGATION
         // =========================================================================
-        function initApp() {
+        function renderAllViews() {
             updateKpis();
             renderCommandCenter();
             renderOutletsView();
@@ -1016,21 +1166,29 @@
             renderJoinedView();
             renderPaymentsView();
             renderNotifications();
+            renderAdminView();
+        }
+
+        function initApp() {
+            renderAllViews();
         }
 
         function switchTab(tabName) {
             document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
-            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const targetView = document.getElementById(`view-${tabName}`);
+            if (targetView) targetView.classList.remove('hidden');
 
             document.querySelectorAll('.nav-tab').forEach(btn => {
                 btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
                 btn.classList.add('text-slate-300');
             });
             const activeBtn = document.getElementById(`tab-${tabName}`);
-            activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
-            activeBtn.classList.remove('text-slate-300');
+            if (activeBtn) {
+                activeBtn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+                activeBtn.classList.remove('text-slate-300');
+            }
 
-            initApp();
+            renderAllViews();
         }
 
         function updateKpis() {
@@ -1077,7 +1235,7 @@
                                 <div>
                                     <div class="flex items-center gap-2">
                                         ${isBlinking ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-600 text-white uppercase tracking-wide"><i class="fa-solid fa-bell live-dot-blink"></i> Candidate Arrived!</span>` : `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-indigo-100 text-indigo-700">${outlet.city}</span>`}
-                                        <span class="text-xs font-bold text-slate-400">${outlet.id}</span>
+                                        <span class="text-xs font-bold text-slate-400">${outlet.code}</span>
                                     </div>
                                     <h3 class="font-bold text-slate-900 text-sm sm:text-base mt-1">${outlet.name} <span class="text-xs font-normal text-slate-500">(${outlet.locality})</span></h3>
                                     <p class="text-xs text-slate-600 mt-0.5">Need: <span class="font-semibold text-slate-800">${outlet.role}</span> • Filled: <span class="font-bold text-indigo-600">${outlet.filled}/${outlet.openings}</span> • ₹${outlet.salary.toLocaleString('en-IN')}/mo</p>
@@ -1098,7 +1256,7 @@
                                         <div class="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-xl border border-rose-200 shadow-2xs">
                                             <div>
                                                 <span class="font-bold text-xs text-slate-900">${cand.name}</span>
-                                                <span class="text-[11px] font-semibold text-indigo-600 ml-1">[${cand.id} • ${cand.uniqueTag}]</span>
+                                                <span class="text-[11px] font-semibold text-indigo-600 ml-1">[${cand.code} • ${cand.uniqueTag}]</span>
                                                 <span class="text-[11px] text-slate-500 block">📞 ${cand.phone}</span>
                                             </div>
                                             <button onclick="confirmCandidateJoined('${cand.id}', '${outlet.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-xs flex items-center gap-1.5 transition">
@@ -1115,67 +1273,92 @@
 
             // Daily Active Candidates Quick List (#5)
             const dailyList = document.getElementById('dailyActiveQuickList');
-            dailyList.innerHTML = state.candidates.map(cand => {
-                const assignedNames = cand.assignments.map(a => {
-                    const out = state.outlets.find(o => o.id === a.outletId);
-                    return out ? `${out.name} (${out.city})` : a.outletId;
-                });
+            if (state.candidates.length === 0) {
+                dailyList.innerHTML = `<div class="p-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl">No active candidates in cloud database yet. Click "+ Add Candidate" to register.</div>`;
+            } else {
+                dailyList.innerHTML = state.candidates.map(cand => {
+                    const assignedNames = cand.assignments.map(a => {
+                        const out = state.outlets.find(o => String(o.id) === String(a.outletId));
+                        return out ? `${out.name} (${out.city})` : a.outletId;
+                    });
 
-                return `
-                    <div class="p-3 rounded-xl border ${cand.activeToday ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-white'} flex flex-col gap-2">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="font-bold text-xs text-slate-900">${cand.name}</span>
-                                    <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${cand.id}</span>
-                                    <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">${cand.uniqueTag}</span>
+                    return `
+                        <div class="p-3 rounded-xl border ${cand.activeToday ? 'border-emerald-200 bg-emerald-50/40' : 'border-slate-200 bg-white'} flex flex-col gap-2">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="font-bold text-xs text-slate-900">${cand.name}</span>
+                                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${cand.code}</span>
+                                        <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">${cand.uniqueTag}</span>
+                                    </div>
+                                    <p class="text-[11px] text-slate-600 mt-0.5">${cand.role} • <span class="font-semibold">${cand.area}</span> • 📞 ${cand.phone}</p>
                                 </div>
-                                <p class="text-[11px] text-slate-600 mt-0.5">${cand.role} • <span class="font-semibold">${cand.area}</span> • 📞 ${cand.phone}</p>
-                            </div>
-                            <button onclick="toggleDailyActive('${cand.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg transition ${cand.activeToday ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
-                                ${cand.activeToday ? 'Active Today' : 'Off / Inactive'}
-                            </button>
-                        </div>
-
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60">
-                            <span class="text-[10px] text-slate-500">
-                                ${assignedNames.length ? `Assigned: <b>${assignedNames.join(', ')}</b>` : 'No outlet assigned yet'}
-                            </span>
-                            <div class="flex items-center gap-1.5">
-                                <button onclick="openMultiAssignModal('${cand.id}')" class="text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-1 rounded-lg">
-                                    Assign / Ping Arrival
+                                <button onclick="toggleDailyActive('${cand.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg transition ${cand.activeToday ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+                                    ${cand.activeToday ? 'Active Today' : 'Off / Inactive'}
                                 </button>
                             </div>
+
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/60">
+                                <span class="text-[10px] text-slate-500">
+                                    ${assignedNames.length ? `Assigned: <b>${assignedNames.join(', ')}</b>` : 'No outlet assigned yet'}
+                                </span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="openMultiAssignModal('${cand.id}')" class="text-[11px] font-semibold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-2 py-1 rounded-lg">
+                                        Assign / Ping Arrival
+                                    </button>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    `;
+                }).join('');
+            }
 
             // Active Candidate History Timeline (#6)
             const historyFeed = document.getElementById('activeHistoryFeed');
-            historyFeed.innerHTML = state.activeHistory.map(item => `
+            historyFeed.innerHTML = state.activeHistory.length ? state.activeHistory.map(item => `
                 <div class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-50 border border-slate-100">
                     <span class="text-[10px] font-bold text-indigo-600 whitespace-nowrap mt-0.5">${item.time}</span>
                     <p class="text-slate-700 leading-snug">${item.text}</p>
                 </div>
-            `).join('');
+            `).join('') : `<p class="text-xs text-slate-400">No cloud activity logged yet.</p>`;
         }
 
-        function toggleDailyActive(candId) {
-            const cand = state.candidates.find(c => c.id === candId);
+        async function toggleDailyActive(candId) {
+            const cand = state.candidates.find(c => String(c.id) === String(candId));
             if (!cand) return;
-            cand.activeToday = !cand.activeToday;
-            logHistory(`${cand.name} (${cand.id}) marked as ${cand.activeToday ? 'DAILY ACTIVE' : 'INACTIVE'}.`);
-            initApp();
-            showToast(`${cand.name} is now ${cand.activeToday ? 'Active Today' : 'Inactive'}`, 'info');
+            const nextState = !cand.activeToday;
+
+            const { error } = await supabaseClient
+                .from('candidates')
+                .update({ is_active_today: nextState })
+                .eq('id', cand.id);
+
+            if (error) {
+                handleDbError('Update Daily Availability', error);
+                return;
+            }
+
+            await logHistory(`${cand.name} (${cand.code}) marked as ${nextState ? 'DAILY ACTIVE' : 'INACTIVE'}.`);
+            await syncAllFromSupabase(false);
+            showToast(`${cand.name} is now ${nextState ? 'Active Today' : 'Inactive'}`, 'info');
         }
 
-        function acknowledgeOutletPing(outletId) {
-            const outlet = state.outlets.find(o => o.id === outletId);
+        async function acknowledgeOutletPing(outletId) {
+            const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!outlet) return;
-            outlet.arrivalPingActive = false;
-            logHistory(`Acknowledged arrival ping at ${outlet.name} (${outlet.city}).`);
-            initApp();
+
+            const { error } = await supabaseClient
+                .from('outlets')
+                .update({ arrival_ping_active: false })
+                .eq('id', outlet.id);
+
+            if (error) {
+                handleDbError('Acknowledge Ping', error);
+                return;
+            }
+
+            await logHistory(`Acknowledged arrival ping at ${outlet.name} (${outlet.city}).`);
+            await syncAllFromSupabase(false);
             showToast(`Stopped blinking alert for ${outlet.name}`, 'info');
         }
 
@@ -1264,26 +1447,50 @@
                         </div>
                     </div>
 
-                    <div class="pt-2 border-t border-slate-200/70 flex items-center justify-between gap-2">
-                        <label class="text-[11px] font-semibold text-slate-500">Change State:</label>
-                        <select onchange="changeOutletStatus('${o.id}', this.value)" class="text-xs font-semibold rounded-xl border border-slate-300 px-2.5 py-1.5 bg-white">
-                            <option value="OPEN" ${o.status === 'OPEN' ? 'selected' : ''}>Open</option>
-                            <option value="HOLD" ${o.status === 'HOLD' ? 'selected' : ''}>Put On Hold</option>
-                            <option value="COMPLETED" ${o.status === 'COMPLETED' ? 'selected' : ''}>Mark Completed</option>
-                        </select>
+                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
+                        <span class="text-[11px] text-slate-400 font-semibold">${o.code}</span>
+                        <div class="flex items-center gap-1.5">
+                            ${o.status !== 'OPEN' ? `
+                                <button onclick="changeOutletStatus('${o.id}', 'OPEN')" class="text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg transition">
+                                    Re-Open
+                                </button>
+                            ` : ''}
+                            ${o.status !== 'HOLD' ? `
+                                <button onclick="changeOutletStatus('${o.id}', 'HOLD')" class="text-[11px] font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg transition">
+                                    Put on Hold
+                                </button>
+                            ` : ''}
+                            ${o.status !== 'COMPLETED' ? `
+                                <button onclick="changeOutletStatus('${o.id}', 'COMPLETED')" class="text-[11px] font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2.5 py-1 rounded-lg transition">
+                                    Mark Completed
+                                </button>
+                            ` : ''}
+                        </div>
                     </div>
                 </div>
             `;
         }
 
-        function changeOutletStatus(outletId, newStatus) {
-            const outlet = state.outlets.find(o => o.id === outletId);
+        async function changeOutletStatus(outletId, newStatus) {
+            const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!outlet) return;
-            outlet.status = newStatus;
-            if (newStatus !== 'OPEN') outlet.arrivalPingActive = false;
-            logHistory(`Outlet ${outlet.name} (${outlet.city}) status changed to ${newStatus}.`);
-            pushNotification(`Outlet Status Updated`, `${outlet.name} (${outlet.city}) is now marked as ${newStatus}.`, 'INFO');
-            initApp();
+
+            const updates = { status: newStatus };
+            if (newStatus !== 'OPEN') updates.arrival_ping_active = false;
+
+            const { error } = await supabaseClient
+                .from('outlets')
+                .update(updates)
+                .eq('id', outlet.id);
+
+            if (error) {
+                handleDbError('Update Outlet Status', error);
+                return;
+            }
+
+            await logHistory(`Outlet ${outlet.name} (${outlet.city}) status changed to ${newStatus}.`);
+            await pushNotification('Outlet Status Updated', `${outlet.name} (${outlet.city}) is now marked as ${newStatus}.`, 'INFO');
+            await syncAllFromSupabase(false);
             showToast(`${outlet.name} moved to ${newStatus} list`, 'success');
         }
 
@@ -1328,7 +1535,7 @@
                                 <div>
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <span class="font-extrabold text-base text-slate-900">${c.name}</span>
-                                        <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-900 text-white">${c.id}</span>
+                                        <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-slate-900 text-white">${c.code}</span>
                                         ${isSameName ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300"><i class="fa-solid fa-triangle-exclamation"></i> Same Name Alert</span>` : ''}
                                     </div>
                                     <p class="text-xs font-bold text-indigo-600 mt-1">Identity Tag: ${c.uniqueTag} • 📞 ${c.phone}</p>
@@ -1355,7 +1562,7 @@
                                 ${c.assignments.length === 0 ? `<p class="text-xs text-slate-400 italic">Not assigned to any outlet yet.</p>` : `
                                     <div class="space-y-1.5">
                                         ${c.assignments.map(a => {
-                                            const out = state.outlets.find(o => o.id === a.outletId);
+                                            const out = state.outlets.find(o => String(o.id) === String(a.outletId));
                                             if (!out) return '';
                                             return `
                                                 <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-2 rounded-xl border border-slate-200/80 text-xs">
@@ -1386,23 +1593,28 @@
 
         function openMultiAssignModal(candId) {
             activeAssignCandidateId = candId;
-            const cand = state.candidates.find(c => c.id === candId);
+            const cand = state.candidates.find(c => String(c.id) === String(candId));
             if (!cand) return;
 
-            document.getElementById('assignModalSubtitle').textContent = `${cand.name} (${cand.id} • ${cand.uniqueTag}) — Preferred: ${cand.area}`;
+            document.getElementById('assignModalSubtitle').textContent = `${cand.name} (${cand.code} • ${cand.uniqueTag}) — Preferred: ${cand.area}`;
             renderMultiAssignChecklist();
             openModal('multiAssignModal');
         }
 
         function renderMultiAssignChecklist() {
-            const cand = state.candidates.find(c => c.id === activeAssignCandidateId);
+            const cand = state.candidates.find(c => String(c.id) === String(activeAssignCandidateId));
             if (!cand) return;
 
             const openOutlets = state.outlets.filter(o => o.status === 'OPEN');
             const container = document.getElementById('assignOutletsChecklist');
 
+            if (openOutlets.length === 0) {
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No open outlets available. Add an outlet requirement first.</p>`;
+                return;
+            }
+
             container.innerHTML = openOutlets.map(out => {
-                const existing = cand.assignments.find(a => a.outletId === out.id);
+                const existing = cand.assignments.find(a => String(a.outletId) === String(out.id));
                 const isAreaMatch = out.city.toLowerCase() === cand.area.toLowerCase();
 
                 return `
@@ -1435,121 +1647,171 @@
             }).join('');
         }
 
-        function toggleOutletAssignment(candId, outletId) {
-            const cand = state.candidates.find(c => c.id === candId);
-            const outlet = state.outlets.find(o => o.id === outletId);
+        async function toggleOutletAssignment(candId, outletId) {
+            const cand = state.candidates.find(c => String(c.id) === String(candId));
+            const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!cand || !outlet) return;
 
-            const idx = cand.assignments.findIndex(a => a.outletId === outletId);
-            if (idx > -1) {
-                cand.assignments.splice(idx, 1);
-                outlet.arrivedCandidates = outlet.arrivedCandidates.filter(id => id !== candId);
-                if (outlet.arrivedCandidates.length === 0) outlet.arrivalPingActive = false;
-                logHistory(`Unassigned ${cand.name} (${cand.id}) from ${outlet.name}.`);
+            const existing = cand.assignments.find(a => String(a.outletId) === String(outletId));
+            if (existing) {
+                const { error } = await supabaseClient
+                    .from('candidate_assignments')
+                    .delete()
+                    .eq('id', existing.id);
+
+                if (error) {
+                    handleDbError('Unassign Outlet', error);
+                    return;
+                }
+                await logHistory(`Unassigned ${cand.name} (${cand.code}) from ${outlet.name}.`);
             } else {
-                cand.assignments.push({
-                    outletId: outletId,
-                    status: 'SENT_FOR_TRIAL',
-                    updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                });
-                logHistory(`Assigned ${cand.name} (${cand.id}) to ${outlet.name} (${outlet.city}).`);
-                pushNotification('Candidate Assigned', `${cand.name} (${cand.id}) lined up for ${outlet.name}, ${outlet.city}.`, 'INFO');
+                const { error } = await supabaseClient
+                    .from('candidate_assignments')
+                    .insert([{
+                        candidate_id: cand.id,
+                        outlet_id: outlet.id,
+                        status: 'SENT_FOR_TRIAL',
+                        assigned_by: currentUser.id
+                    }]);
+
+                if (error) {
+                    handleDbError('Assign Outlet', error);
+                    return;
+                }
+                await logHistory(`Assigned ${cand.name} (${cand.code}) to ${outlet.name} (${outlet.city}).`);
+                await pushNotification('Candidate Assigned', `${cand.name} (${cand.code}) lined up for ${outlet.name}, ${outlet.city}.`, 'INFO');
             }
 
+            await syncAllFromSupabase(false);
             renderMultiAssignChecklist();
-            initApp();
         }
 
-        // #11: Trigger Blinking Arrival Alert on Outlet
-        function pingOutletArrival(candId, outletId) {
-            const cand = state.candidates.find(c => c.id === candId);
-            const outlet = state.outlets.find(o => o.id === outletId);
+        // #11: Trigger Blinking Arrival Alert on Outlet in Supabase
+        async function pingOutletArrival(candId, outletId) {
+            const cand = state.candidates.find(c => String(c.id) === String(candId));
+            const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!cand || !outlet) return;
 
-            outlet.arrivalPingActive = true;
-            if (!outlet.arrivedCandidates.includes(candId)) {
-                outlet.arrivedCandidates.push(candId);
-            }
-
-            const assign = cand.assignments.find(a => a.outletId === outletId);
+            const assign = cand.assignments.find(a => String(a.outletId) === String(outletId));
             if (assign) {
-                assign.status = 'ARRIVED_AT_OUTLET';
-                assign.updatedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                const { error: aErr } = await supabaseClient
+                    .from('candidate_assignments')
+                    .update({ status: 'ARRIVED_AT_OUTLET' })
+                    .eq('id', assign.id);
+                if (aErr) {
+                    handleDbError('Ping Arrival Assignment', aErr);
+                    return;
+                }
             }
 
-            logHistory(`🚨 PING: ${cand.name} (${cand.id}) arrived at ${outlet.name} (${outlet.city})!`);
-            pushNotification(`🚨 Candidate Arrived at Outlet!`, `${cand.name} [${cand.uniqueTag}] reached ${outlet.name} (${outlet.city}).`, 'PING');
+            const { error: oErr } = await supabaseClient
+                .from('outlets')
+                .update({ arrival_ping_active: true })
+                .eq('id', outlet.id);
+
+            if (oErr) {
+                handleDbError('Ping Outlet Alert', oErr);
+                return;
+            }
+
+            await logHistory(`🚨 PING: ${cand.name} (${cand.code}) arrived at ${outlet.name} (${outlet.city})!`);
+            await pushNotification('🚨 Candidate Arrived at Outlet!', `${cand.name} [${cand.uniqueTag}] reached ${outlet.name} (${outlet.city}).`, 'PING');
 
             closeModal('multiAssignModal');
+            await syncAllFromSupabase(false);
             switchTab('command');
             showToast(`Blinking arrival ping activated for ${outlet.name}!`, 'warning');
         }
 
-        // #13: Joined Candidate Exits Active List & Auto-Fills Joined Sheet
-        function confirmCandidateJoined(candId, outletId) {
-            const candIndex = state.candidates.findIndex(c => c.id === candId);
-            const outlet = state.outlets.find(o => o.id === outletId);
-            if (candIndex === -1 || !outlet) return;
+        // #13: Joined Candidate Exits Active List & Auto-Fills Joined Sheet in Supabase
+        async function confirmCandidateJoined(candId, outletId) {
+            const cand = state.candidates.find(c => String(c.id) === String(candId));
+            const outlet = state.outlets.find(o => String(o.id) === String(outletId));
+            if (!cand || !outlet) return;
 
-            const cand = state.candidates[candIndex];
+            // 1. Insert into joined_candidates table
+            const { error: joinErr } = await supabaseClient
+                .from('joined_candidates')
+                .insert([{
+                    join_date: todayStr,
+                    candidate_id: cand.id,
+                    candidate_code: cand.code,
+                    candidate_name: cand.name,
+                    unique_tag: cand.uniqueTag,
+                    phone: cand.phone,
+                    outlet_id: outlet.id,
+                    outlet_name: outlet.name,
+                    city: outlet.city,
+                    role: outlet.role,
+                    agreed_salary: outlet.salary,
+                    fee_status: '₹3,500 Pending Invoice',
+                    recorded_by: currentUser.id
+                }]);
 
-            // 1. Add to Joined Candidates Sheet (#7, #13)
-            state.joinedCandidates.unshift({
-                joinDate: todayStr,
-                candidateId: cand.id,
-                name: cand.name,
-                uniqueTag: cand.uniqueTag,
-                phone: cand.phone,
-                outletName: outlet.name,
-                city: outlet.city,
-                role: outlet.role,
-                salary: outlet.salary,
-                feeStatus: '₹3,500 Pending Invoice'
-            });
-
-            // 2. Remove candidate from Active Pool (#13)
-            state.candidates.splice(candIndex, 1);
-
-            // 3. Clean up outlet ping & increment filled count (#14)
-            state.outlets.forEach(o => {
-                o.arrivedCandidates = o.arrivedCandidates.filter(id => id !== candId);
-                if (o.arrivedCandidates.length === 0) o.arrivalPingActive = false;
-            });
-
-            outlet.filled += 1;
-            if (outlet.filled >= outlet.openings) {
-                outlet.status = 'COMPLETED'; // Auto-moves to Completed colored section (#14)
-                pushNotification('🎉 Outlet Requirement Completed!', `${outlet.name} (${outlet.city}) has filled all ${outlet.openings} openings!`, 'INFO');
+            if (joinErr) {
+                handleDbError('Confirm Joining', joinErr);
+                return;
             }
 
-            // 4. Create automatic pending commission entry in Payments (#9)
-            state.payments.unshift({
-                id: `PAY-${Math.floor(600 + Math.random() * 399)}`,
-                date: todayStr,
-                party: `${outlet.name} (${outlet.city})`,
-                type: 'Outlet Commission',
-                amount: 3500,
-                note: `Placement fee for ${cand.name} (${cand.id})`,
-                status: 'PENDING'
-            });
+            // 2. Mark candidate as JOINED so they exit the active pool
+            await supabaseClient
+                .from('candidates')
+                .update({ status: 'JOINED', is_active_today: false })
+                .eq('id', cand.id);
 
-            logHistory(`✅ JOINED: ${cand.name} (${cand.id}) joined ${outlet.name} (${outlet.city}). Moved to Joined Sheet.`);
-            pushNotification('✅ Candidate Joined & Archived', `${cand.name} exited active list and filled Joined Sheet for ${outlet.name}.`, 'INFO');
+            // 3. Update assignment status
+            const assign = cand.assignments.find(a => String(a.outletId) === String(outletId));
+            if (assign) {
+                await supabaseClient
+                    .from('candidate_assignments')
+                    .update({ status: 'JOINED' })
+                    .eq('id', assign.id);
+            }
 
-            initApp();
+            // 4. Increment outlet filled count & auto-complete if openings reached
+            const newFilled = outlet.filled + 1;
+            const nextOutletStatus = newFilled >= outlet.openings ? 'COMPLETED' : 'OPEN';
+            await supabaseClient
+                .from('outlets')
+                .update({
+                    filled: newFilled,
+                    status: nextOutletStatus,
+                    arrival_ping_active: false
+                })
+                .eq('id', outlet.id);
+
+            // 5. Generate automatic commission entry in payments table
+            await supabaseClient
+                .from('payments')
+                .insert([{
+                    payment_date: todayStr,
+                    party_name: `${outlet.name} (${outlet.city})`,
+                    payment_type: 'Outlet Commission',
+                    amount: 3500,
+                    notes: `Placement fee for ${cand.name} (${cand.code})`,
+                    status: 'PENDING',
+                    created_by: currentUser.id
+                }]);
+
+            await logHistory(`✅ JOINED: ${cand.name} (${cand.code}) joined ${outlet.name} (${outlet.city}). Moved to Joined Sheet.`);
+            await pushNotification('✅ Candidate Joined & Archived', `${cand.name} exited active list and filled Joined Sheet for ${outlet.name}.`, 'INFO');
+
+            await syncAllFromSupabase(false);
             showToast(`${cand.name} moved to Joined Sheet!`, 'success');
         }
 
         // =========================================================================
-        // 6. TAB 4 & TAB 5: JOINED SHEET & PAYMENTS (#7, #9, #13)
+        // 6. TAB 4 & 5: JOINED SHEET & PAYMENTS LEDGER (#7, #9, #13)
         // =========================================================================
         function renderJoinedView() {
             const dateFilter = document.getElementById('joinedDateFilter').value;
-            const rows = state.joinedCandidates.filter(j => !dateFilter || j.joinDate === dateFilter);
+            const rows = dateFilter
+                ? state.joinedCandidates.filter(j => j.joinDate === dateFilter)
+                : state.joinedCandidates;
 
             const tbody = document.getElementById('joinedSheetTableBody');
-            if (rows.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No joined candidates recorded for the selected date.</td></tr>`;
+            if (!rows.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No joined candidates recorded for this filter yet.</td></tr>`;
                 return;
             }
 
@@ -1597,11 +1859,15 @@
 
         function renderPaymentsView() {
             const tbody = document.getElementById('paymentsTableBody');
+            if (!state.payments.length) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-xs text-slate-400">No payment or commission records in cloud ledger yet.</td></tr>`;
+                return;
+            }
             tbody.innerHTML = state.payments.map(p => `
                 <tr class="hover:bg-slate-50 transition">
                     <td class="py-3 px-4 whitespace-nowrap">
                         <span class="font-bold text-slate-800 block">${p.date}</span>
-                        <span class="text-[11px] text-slate-400">${p.id}</span>
+                        <span class="text-[11px] text-slate-400">${p.code}</span>
                     </td>
                     <td class="py-3 px-4 font-semibold text-slate-900">${p.party}</td>
                     <td class="py-3 px-4 text-xs text-slate-600">${p.type}</td>
@@ -1623,12 +1889,20 @@
             `).join('');
         }
 
-        function markPaymentPaid(payId) {
-            const pay = state.payments.find(p => p.id === payId);
-            if (!pay) return;
-            pay.status = 'PAID';
-            initApp();
-            showToast(`Payment ${pay.id} marked as PAID`, 'success');
+        async function markPaymentPaid(payId) {
+            const { error } = await supabaseClient
+                .from('payments')
+                .update({ status: 'PAID' })
+                .eq('id', payId);
+
+            if (error) {
+                handleDbError('Update Payment Status', error);
+                return;
+            }
+
+            await logHistory(`Payment #${String(payId).slice(0, 8)} marked as PAID.`);
+            await syncAllFromSupabase(false);
+            showToast('Payment marked as PAID in cloud ledger!', 'success');
         }
 
         // =========================================================================
@@ -1683,47 +1957,60 @@
             btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI Extracting...`;
 
             try {
-                const extracted = await callGeminiCandidateExtractor(rawText);
-                const newId = `CND-${Math.floor(1005 + Math.random() * 8990)}`;
+                let extracted;
+                try {
+                    extracted = await callGeminiCandidateExtractor(rawText);
+                } catch (_) {
+                    extracted = localFallbackParser(rawText);
+                }
 
-                // Auto-match open outlet in same city & role
+                const candCode = `CND-${Math.floor(1005 + Math.random() * 8990)}`;
+                const { data: insertedCands, error } = await supabaseClient
+                    .from('candidates')
+                    .insert([{
+                        candidate_code: candCode,
+                        full_name: extracted.name || 'New Candidate',
+                        unique_tag: extracted.uniqueTag || 'Verified via AI Call',
+                        phone: extracted.phone || '9800000000',
+                        role: extracted.role || 'Kitchen Helper',
+                        preferred_area: extracted.area || 'Thane',
+                        expected_salary: Number(extracted.salary) || 14500,
+                        is_active_today: true,
+                        status: 'ACTIVE',
+                        created_by: currentUser.id
+                    }])
+                    .select();
+
+                if (error) {
+                    handleDbError('Save AI Candidate', error);
+                    return;
+                }
+
+                const savedCand = insertedCands?.[0];
                 const matchedOutlet = state.outlets.find(o =>
                     o.status === 'OPEN' &&
                     o.city.toLowerCase() === (extracted.area || 'Thane').toLowerCase() &&
                     o.role.toLowerCase() === (extracted.role || 'Kitchen Helper').toLowerCase()
                 );
 
-                const newCand = {
-                    id: newId,
-                    name: extracted.name || 'New Candidate',
-                    uniqueTag: extracted.uniqueTag || 'Verified via AI Call',
-                    phone: extracted.phone || '9800000000',
-                    role: extracted.role || 'Kitchen Helper',
-                    area: extracted.area || 'Thane',
-                    salary: Number(extracted.salary) || 14500,
-                    activeToday: true,
-                    assignments: matchedOutlet ? [{
-                        outletId: matchedOutlet.id,
-                        status: 'AI_AUTO_MATCHED',
-                        updatedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                    }] : []
-                };
+                if (savedCand && matchedOutlet) {
+                    await supabaseClient
+                        .from('candidate_assignments')
+                        .insert([{
+                            candidate_id: savedCand.id,
+                            outlet_id: matchedOutlet.id,
+                            status: 'AI_AUTO_MATCHED',
+                            assigned_by: currentUser.id
+                        }]);
+                }
 
-                state.candidates.unshift(newCand);
-                logHistory(`🤖 AI Entry: Added ${newCand.name} (${newCand.id}) for ${newCand.role} in ${newCand.area}${matchedOutlet ? ` & auto-matched to ${matchedOutlet.name}` : ''}.`);
-                pushNotification('🤖 AI Candidate Added', `${newCand.name} (${newCand.uniqueTag}) added${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}.`, 'INFO');
+                await logHistory(`🤖 AI Entry: Added ${extracted.name} (${candCode}) for ${extracted.role} in ${extracted.area}${matchedOutlet ? ` & auto-matched to ${matchedOutlet.name}` : ''}.`);
+                await pushNotification('🤖 AI Candidate Added', `${extracted.name} (${extracted.uniqueTag}) added${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}.`, 'INFO');
 
                 document.getElementById('aiRawInput').value = '';
                 closeModal('aiEntryModal');
-                initApp();
-                showToast(`AI added ${newCand.name} (${newCand.id})${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}!`, 'success');
-            } catch (err) {
-                // Fallback local regex parser if API is offline/rate-limited
-                const fallbackCand = localFallbackParser(rawText);
-                state.candidates.unshift(fallbackCand);
-                closeModal('aiEntryModal');
-                initApp();
-                showToast(`Candidate ${fallbackCand.name} added via Smart Parser!`, 'success');
+                await syncAllFromSupabase(false);
+                showToast(`AI saved ${extracted.name} (${candCode})${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}!`, 'success');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = originalHtml;
@@ -1809,93 +2096,220 @@
         }
 
         // =========================================================================
-        // 8. MANUAL FORM HANDLERS & UTILITIES
+        // 8. MANUAL SUPABASE FORM HANDLERS, ADMIN TOOLS & UTILITIES
         // =========================================================================
-        function saveManualCandidate(e) {
+        async function saveManualCandidate(e) {
             e.preventDefault();
-            const newCand = {
-                id: `CND-${Math.floor(1005 + Math.random() * 8990)}`,
-                name: document.getElementById('candName').value.trim(),
-                uniqueTag: document.getElementById('candTag').value.trim(),
-                phone: document.getElementById('candPhone').value.trim(),
-                role: document.getElementById('candRole').value,
-                area: document.getElementById('candArea').value,
-                salary: Number(document.getElementById('candSalary').value) || 14000,
-                activeToday: document.getElementById('candActiveToday').checked,
-                assignments: []
-            };
-            state.candidates.unshift(newCand);
-            logHistory(`Added candidate ${newCand.name} (${newCand.id} • ${newCand.uniqueTag}) for ${newCand.role} in ${newCand.area}.`);
-            closeModal('candidateModal');
-            e.target.reset();
-            initApp();
-            showToast(`Candidate ${newCand.name} (${newCand.id}) registered!`, 'success');
+            const btn = document.getElementById('saveCandBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const candCode = `CND-${Math.floor(1005 + Math.random() * 8990)}`;
+                const name = document.getElementById('candName').value.trim();
+                const uniqueTag = document.getElementById('candTag').value.trim();
+                const phone = document.getElementById('candPhone').value.trim();
+                const role = document.getElementById('candRole').value;
+                const area = document.getElementById('candArea').value;
+                const salary = Number(document.getElementById('candSalary').value) || 14000;
+                const activeToday = document.getElementById('candActiveToday').checked;
+
+                const { error } = await supabaseClient
+                    .from('candidates')
+                    .insert([{
+                        candidate_code: candCode,
+                        full_name: name,
+                        unique_tag: uniqueTag,
+                        phone: phone,
+                        role: role,
+                        preferred_area: area,
+                        expected_salary: salary,
+                        is_active_today: activeToday,
+                        status: 'ACTIVE',
+                        created_by: currentUser.id
+                    }]);
+
+                if (error) {
+                    handleDbError('Register Candidate', error);
+                    return;
+                }
+
+                await logHistory(`Added candidate ${name} (${candCode} • ${uniqueTag}) for ${role} in ${area}.`);
+                closeModal('candidateModal');
+                e.target.reset();
+                await syncAllFromSupabase(false);
+                showToast(`Candidate ${name} (${candCode}) saved to Supabase!`, 'success');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Candidate to Cloud';
+            }
         }
 
-        function saveNewOutlet(e) {
+        async function saveNewOutlet(e) {
             e.preventDefault();
-            const newOut = {
-                id: `OUT-${Math.floor(106 + Math.random() * 890)}`,
-                name: document.getElementById('outName').value.trim(),
-                city: document.getElementById('outCity').value,
-                locality: document.getElementById('outLocality').value.trim(),
-                role: document.getElementById('outRole').value,
-                openings: Number(document.getElementById('outOpenings').value) || 1,
-                filled: 0,
-                salary: Number(document.getElementById('outSalary').value) || 15000,
-                manager: document.getElementById('outManager').value.trim(),
-                status: 'OPEN',
-                arrivalPingActive: false,
-                arrivedCandidates: []
-            };
-            state.outlets.unshift(newOut);
-            logHistory(`New requirement opened: ${newOut.name} (${newOut.city}) needs ${newOut.openings} ${newOut.role}.`);
-            pushNotification('New Outlet Requirement', `${newOut.name} (${newOut.city}) needs ${newOut.role}.`, 'INFO');
-            closeModal('outletModal');
-            e.target.reset();
-            initApp();
-            showToast(`Outlet ${newOut.name} added!`, 'success');
+            const btn = document.getElementById('saveOutletBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const outCode = `OUT-${Math.floor(106 + Math.random() * 890)}`;
+                const name = document.getElementById('outName').value.trim();
+                const city = document.getElementById('outCity').value;
+                const locality = document.getElementById('outLocality').value.trim();
+                const role = document.getElementById('outRole').value;
+                const openings = Number(document.getElementById('outOpenings').value) || 1;
+                const salary = Number(document.getElementById('outSalary').value) || 15000;
+                const manager = document.getElementById('outManager').value.trim();
+
+                const { error } = await supabaseClient
+                    .from('outlets')
+                    .insert([{
+                        outlet_code: outCode,
+                        name: name,
+                        city: city,
+                        locality: locality,
+                        role: role,
+                        openings: openings,
+                        filled: 0,
+                        salary: salary,
+                        manager: manager,
+                        status: 'OPEN',
+                        arrival_ping_active: false,
+                        created_by: currentUser.id
+                    }]);
+
+                if (error) {
+                    handleDbError('Add Outlet', error);
+                    return;
+                }
+
+                await logHistory(`New requirement opened: ${name} (${city}) needs ${openings} ${role}.`);
+                await pushNotification('New Outlet Requirement', `${name} (${city}) needs ${role}.`, 'INFO');
+                closeModal('outletModal');
+                e.target.reset();
+                await syncAllFromSupabase(false);
+                showToast(`Outlet ${name} saved to Supabase!`, 'success');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Outlet to Cloud';
+            }
         }
 
-        function saveNewPayment(e) {
+        async function saveNewPayment(e) {
             e.preventDefault();
-            const newPay = {
-                id: `PAY-${Math.floor(600 + Math.random() * 399)}`,
-                date: todayStr,
-                party: document.getElementById('payParty').value.trim(),
-                type: document.getElementById('payType').value,
-                amount: Number(document.getElementById('payAmount').value) || 0,
-                status: document.getElementById('payStatus').value,
-                note: document.getElementById('payNote').value.trim() || 'Recorded manually'
-            };
-            state.payments.unshift(newPay);
-            closeModal('paymentModal');
-            e.target.reset();
-            initApp();
-            showToast(`Payment entry ${newPay.id} saved!`, 'success');
+            const btn = document.getElementById('savePaymentBtn');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const party = document.getElementById('payParty').value.trim();
+                const type = document.getElementById('payType').value;
+                const amount = Number(document.getElementById('payAmount').value) || 0;
+                const status = document.getElementById('payStatus').value;
+                const note = document.getElementById('payNote').value.trim() || 'Recorded manually';
+
+                const { error } = await supabaseClient
+                    .from('payments')
+                    .insert([{
+                        payment_date: todayStr,
+                        party_name: party,
+                        payment_type: type,
+                        amount: amount,
+                        status: status,
+                        notes: note,
+                        created_by: currentUser.id
+                    }]);
+
+                if (error) {
+                    handleDbError('Record Payment', error);
+                    return;
+                }
+
+                await logHistory(`Payment of ₹${amount} (${type}) recorded for ${party}.`);
+                closeModal('paymentModal');
+                e.target.reset();
+                await syncAllFromSupabase(false);
+                showToast('Payment saved to Supabase!', 'success');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Payment to Cloud';
+            }
         }
 
-        // Notifications & History Helpers
-        function logHistory(text) {
-            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            state.activeHistory.unshift({ time, text });
+        // Admin Staff Management & Audit Logs Renderer
+        function renderAdminView() {
+            const tbody = document.getElementById('staffProfilesTableBody');
+            const logsBox = document.getElementById('adminAuditLogsList');
+            if (!tbody || !logsBox) return;
+
+            tbody.innerHTML = state.staffProfiles.length ? state.staffProfiles.map(p => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-2.5 px-3">
+                        <span class="font-bold text-slate-900 block">${p.full_name || 'Staff Member'}</span>
+                        <span class="text-xs text-slate-500">${p.email || ''}</span>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase ${String(p.role).toLowerCase() === 'admin' ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-200 text-slate-700'}">${p.role || 'employee'}</span>
+                    </td>
+                    <td class="py-2.5 px-3">
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.is_active !== false ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${p.is_active !== false ? 'ACTIVE' : 'INACTIVE'}</span>
+                    </td>
+                    <td class="py-2.5 px-3 text-right">
+                        ${p.id !== currentUser?.id ? `
+                            <button onclick="toggleStaffActive('${p.id}', ${p.is_active !== false})" class="text-xs font-semibold px-2.5 py-1 rounded-lg border border-slate-300 hover:bg-slate-100">
+                                ${p.is_active !== false ? 'Deactivate' : 'Activate'}
+                            </button>
+                        ` : `<span class="text-[11px] text-slate-400">Current Session</span>`}
+                    </td>
+                </tr>
+            `).join('') : `<tr><td colspan="4" class="py-6 text-center text-xs text-slate-400">No staff profiles loaded.</td></tr>`;
+
+            logsBox.innerHTML = state.activeHistory.length ? state.activeHistory.map(l => `
+                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100 flex items-start gap-2">
+                    <span class="text-[10px] font-bold text-indigo-600 whitespace-nowrap">${l.time}</span>
+                    <span class="text-slate-700">${l.text}</span>
+                </div>
+            `).join('') : `<p class="text-slate-400 text-center py-4">No audit logs found.</p>`;
         }
 
-        function pushNotification(title, desc, type) {
-            state.notifications.unshift({
-                id: `N-${Date.now()}`,
-                title,
-                desc,
-                time: 'Just now',
-                unread: true,
-                type
-            });
-            renderNotifications();
-            updateKpis();
+        async function toggleStaffActive(profileId, currentlyActive) {
+            const { error } = await supabaseClient
+                .from('profiles')
+                .update({ is_active: !currentlyActive })
+                .eq('id', profileId);
+
+            if (error) {
+                handleDbError('Toggle Staff Status', error);
+                return;
+            }
+            await syncAllFromSupabase(false);
+            showToast(`Staff account ${!currentlyActive ? 'activated' : 'deactivated'}.`, 'info');
+        }
+
+        // Notifications & History Helpers (Persisted to Supabase)
+        async function logHistory(text) {
+            if (!currentUser) return;
+            await supabaseClient.from('activity_logs').insert([{
+                user_id: currentUser.id,
+                description: text
+            }]);
+        }
+
+        async function pushNotification(title, desc, type) {
+            await supabaseClient.from('notifications').insert([{
+                title: title,
+                message: desc,
+                type: type,
+                is_read: false
+            }]);
         }
 
         function renderNotifications() {
             const list = document.getElementById('notificationList');
+            if (!state.notifications.length) {
+                list.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">No notifications yet.</p>`;
+                return;
+            }
             list.innerHTML = state.notifications.map(n => `
                 <div class="p-3 rounded-xl border ${n.type === 'PING' ? 'border-rose-200 bg-rose-50/70' : 'border-slate-200 bg-slate-50'}">
                     <div class="flex items-center justify-between">
@@ -1913,20 +2327,24 @@
             drawer.classList.toggle('flex');
         }
 
-        function markAllNotificationsRead() {
-            state.notifications.forEach(n => n.unread = false);
-            updateKpis();
-            renderNotifications();
+        async function markAllNotificationsRead() {
+            await supabaseClient
+                .from('notifications')
+                .update({ is_read: true })
+                .eq('is_read', false);
+            await syncAllFromSupabase(false);
         }
 
         function openModal(id) {
             const m = document.getElementById(id);
+            if (!m) return;
             m.classList.remove('hidden');
             m.classList.add('flex');
         }
 
         function closeModal(id) {
             const m = document.getElementById(id);
+            if (!m) return;
             m.classList.add('hidden');
             m.classList.remove('flex');
         }
