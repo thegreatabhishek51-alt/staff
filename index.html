@@ -1080,19 +1080,19 @@
 
                 state.payments = (paymentsRes.data || []).map(p => ({
                     id: p.id,
-                    code: p.payment_code || String(p.id).slice(0, 8),
-                    date: p.payment_date || (p.created_at ? p.created_at.split('T')[0] : todayStr),
+                    code: p.transaction_code || String(p.id).slice(0, 8),
+                    date: p.transaction_date || (p.created_at ? p.created_at.split('T')[0] : todayStr),
                     party: p.party_name || 'N/A',
-                    type: p.payment_type || 'Outlet Commission',
+                    type: p.type || 'Outlet Commission',
                     amount: Number(p.amount ?? 0),
-                    note: p.notes || '',
+                    note: p.note || '',
                     status: String(p.status || 'PENDING').toUpperCase()
                 }));
 
                 state.notifications = (notifsRes.data || []).map(n => ({
                     id: n.id,
                     title: n.title || 'Alert',
-                    desc: n.message || '',
+                    desc: n.description || '',
                     time: n.created_at ? new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '',
                     unread: !Boolean(n.is_read),
                     type: String(n.type || 'INFO').toUpperCase()
@@ -1640,8 +1640,7 @@
                     .insert([{
                         candidate_id: cand.id,
                         outlet_id: outlet.id,
-                        status: 'SENT_FOR_TRIAL',
-                        assigned_by: currentUser.id
+                        status: 'SENT_FOR_TRIAL'
                     }]);
 
                 if (error) {
@@ -1878,8 +1877,7 @@
                     phone: cleanPhone,
                     primary_role: primaryRole,
                     preferred_area: preferredArea,
-                    expected_salary: Number(extracted.salary) || 14500,
-                    created_by: currentUser.id
+                    expected_salary: Number(extracted.salary) || 14500
                 };
 
                 const { data: insertedCand, error } = await supabaseClient
@@ -1917,8 +1915,7 @@
                         .insert([{
                             candidate_id: insertedCand.id,
                             outlet_id: matchedOutlet.id,
-                            status: 'AI_AUTO_MATCHED',
-                            assigned_by: currentUser.id
+                            status: 'AI_AUTO_MATCHED'
                         }]);
                     if (assignErr) {
                         handleDbError('AI Auto-Match Assignment', assignErr);
@@ -2037,7 +2034,7 @@
                     primary_role: primaryRole,
                     preferred_area: preferredArea,
                     expected_salary: expectedSalary,
-                    created_by: currentUser.id
+                    active_today: isAvailableToday
                 };
 
                 const { data: insertedCand, error } = await supabaseClient
@@ -2066,7 +2063,8 @@
                 closeModal('candidateModal');
                 e.target.reset();
                 await syncAllFromSupabase(false);
-                showToast(`Candidate ${fullName} (${insertedCand.candidate_code || ''}) saved to Supabase!`, 'success');
+                if (!rpcError) showToast(`Candidate ${fullName} (${insertedCand.candidate_code || ''}) saved to Supabase!`, 'success');
+                else showToast('Candidate saved, but daily check-in failed. Do not register again.', 'warning');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Save Candidate to Cloud';
@@ -2096,8 +2094,7 @@
                     role_needed: roleNeeded,
                     openings: openings,
                     salary_offer: salaryOffer,
-                    manager_contact: managerContact,
-                    created_by: currentUser.id
+                    manager_contact: managerContact
                 };
 
                 const { error } = await supabaseClient
@@ -2133,13 +2130,12 @@
                 const notes = document.getElementById('payNote').value.trim() || 'Recorded manually';
 
                 const insertPayload = {
-                    payment_date: todayStr,
+                    
                     party_name: partyName,
-                    payment_type: paymentType,
+                    type: paymentType,
                     amount: amount,
                     status: status,
-                    notes: notes,
-                    created_by: currentUser.id
+                    note: notes
                 };
 
                 const { error } = await supabaseClient
