@@ -452,7 +452,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900">Active Candidate Directory & Multi-Outlet Tracker</h2>
-                        <p class="text-xs text-slate-500">Every candidate gets a unique <span class="font-semibold text-indigo-600">ID Badge + Phone + Father/Alias Tag</span> to prevent same-name confusion. Assign multiple outlets & track individual statuses.</p>
+                        <p class="text-xs text-slate-500">Every candidate gets a unique <span class="font-semibold text-indigo-600">Automatic ID + Unique Phone</span> to prevent same-name confusion. Assign multiple outlets & track individual statuses.</p>
                     </div>
                     <div class="flex items-center gap-2">
                         <button onclick="openAiModal()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold px-3.5 py-2.5 rounded-xl transition">
@@ -734,9 +734,8 @@
                         <input type="text" id="candName" required placeholder="e.g., Rahul Sharma" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Unique Identifier (Father / Native / Tag) *</label>
-                        <input type="text" id="candTag" required placeholder="e.g., S/O Mahesh • UP" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
-                        <span class="text-[10px] text-slate-400">Prevents same-name confusion</span>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Candidate ID</label>
+                        <div class="rounded-xl bg-slate-100 px-3 py-2 text-slate-600">Automatically generated on save</div>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -1234,7 +1233,7 @@
                 id: row.id,
                 code: row.candidate_code || String(row.id).slice(0, 8),
                 name: row.full_name || 'Unnamed Candidate',
-                uniqueTag: row.unique_tag || 'Verified',
+                uniqueTag: row.candidate_code || 'Verified',
                 phone: row.phone || '',
                 role: row.primary_role || 'Kitchen Helper',
                 area: row.preferred_area || 'Thane',
@@ -1253,7 +1252,7 @@
 
         function handleDbError(context, error) {
             console.error(`[StaffFlow Supabase Error - ${context}]:`, error);
-            const msg = error?.message || error?.details || 'Database permission or schema error.';
+            const msg = error?.code === '23505' && (error?.message || '').includes('candidates_unique_phone') ? 'This mobile number is already registered. Use the existing candidate record.' : error?.message || error?.details || 'Database permission or schema error.';
             showToast(`${context}: ${msg}`, 'warning');
         }
 
@@ -2111,10 +2110,10 @@
                 const preferredArea = extracted.area || 'Thane';
                 const primaryRole = extracted.role || 'Kitchen Helper';
 
+                if (!await checkCandidateIdentity(extracted.name, cleanPhone)) return;
                 // Exact V5.1 `candidates` insert schema (database auto-generates candidate_code)
                 const insertPayload = {
                     full_name: extracted.name.trim(),
-                    unique_tag: (extracted.uniqueTag || 'AI Call Entry').trim(),
                     phone: cleanPhone,
                     primary_role: primaryRole,
                     preferred_area: preferredArea,
@@ -2259,6 +2258,15 @@
         // 8. MANUAL SUPABASE FORM HANDLERS (V5.1 Schema Exact)
         // =========================================================================
         function formatSalaryBand(record) { const a = Number(record.salary), b = Number(record.salaryMax ?? a); return `₹${a.toLocaleString("en-IN")}${a === b ? "" : " – ₹" + b.toLocaleString("en-IN")}`; }
+        async function checkCandidateIdentity(name, phone, excludeId = null) {
+            const {data, error} = await supabaseClient.rpc('check_duplicate_candidates', {p_full_name: name, p_phone: phone});
+            if (error) throw error;
+            const matches = (data || []).filter(r => r.id !== excludeId);
+            const duplicate = matches.find(r => r.match_reason !== 'SAME_NAME_DIFFERENT_PERSON');
+            if (duplicate) throw new Error(`Mobile number already registered: ${duplicate.full_name} (${duplicate.candidate_code})${duplicate.is_archived_joined ? ' — previously joined' : ''}. Use the existing record.`);
+            if (matches.length && !window.confirm('A candidate with the same name exists: ' + matches.map(r => r.candidate_code).join(', ') + '. Is this a different person?')) return false;
+            return true;
+        }
         async function saveManualCandidate(e) {
             e.preventDefault();
             const btn = document.getElementById('saveCandBtn');
@@ -2267,7 +2275,6 @@
 
             try {
                 const fullName = document.getElementById('candName').value.trim();
-                const uniqueTag = document.getElementById('candTag').value.trim();
                 const phone = document.getElementById('candPhone').value.trim();
                 const primaryRole = document.getElementById('candRole').value;
                 const preferredArea = document.getElementById('candArea').value;
@@ -2276,10 +2283,10 @@
                 if (expectedSalaryMax < expectedSalary) { showToast('Maximum salary must be at least the minimum salary.', 'error'); return; }
                 const isAvailableToday = document.getElementById('candActiveToday').checked;
 
+                try { if (!await checkCandidateIdentity(fullName, phone)) return; } catch (err) { handleDbError('Duplicate check', err); return; }
                 // Exact V5.1 `candidates` insert payload (database generates candidate_code)
                 const insertPayload = {
                     full_name: fullName,
-                    unique_tag: uniqueTag,
                     phone: phone,
                     primary_role: primaryRole,
                     preferred_area: preferredArea,
@@ -2550,7 +2557,7 @@
         let recordEditorBusy = false;
         let recordEditorRequest = 0;
         const editCandidateFields = [
-            ['full_name','Full Name','text',2], ['unique_tag','Unique Identifier','text',2],
+            ['full_name','Full Name','text',2],
             ['phone','Phone Number','tel',10], ['primary_role','Primary Role','text',1],
             ['preferred_area','Preferred Area','text',1], ['expected_salary','Expected Salary From (₹/mo)','number',0], ['expected_salary_max','Expected Salary To (₹/mo)','number',0],
             ['experience_years','Experience (years)','number',0]
@@ -2626,6 +2633,7 @@
             if (!Object.keys(changes).length) { cancelRecordEditor(); return; }
             recordEditorBusy = true; save.disabled = true; save.textContent = 'Saving…';
             try {
+                if (table === 'candidates' && ('phone' in changes || 'full_name' in changes) && !await checkCandidateIdentity(changes.full_name ?? data.full_name, changes.phone ?? data.phone, id)) return;
                 let query = supabaseClient.from(table).update(changes).eq('id',id).eq('updated_at',data.updated_at);
                 if (table === 'candidates') query = query.eq('is_archived_joined',false);
                 const {data: saved,error} = await query.select('id').maybeSingle();
