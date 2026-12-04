@@ -388,6 +388,14 @@
                         <select id="filterOutletRole" onchange="renderOutletsView()" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
                             <option value="ALL">All Roles</option>
                             <option value="Kitchen Helper">Kitchen Helper</option>
+                            <option value="Cook / Chef">Cook / Chef</option>
+                            <option value="Cashier">Cashier</option>
+                            <option value="Accountant">Accountant</option>
+                            <option value="Waiter / Captain / Steward">Waiter / Captain / Steward</option>
+                            <option value="Fresher">Fresher</option>
+                            <option value="Housekeeping / Dishwasher / Cleaner">Housekeeping / Dishwasher / Cleaner</option>
+                            <option value="Manager / Supervisor">Manager / Supervisor</option>
+                            <option value="Café Staff">Café Staff</option>
                             <option value="Tandoor Chef">Tandoor Chef</option>
                             <option value="Steward / Waiter">Steward / Waiter</option>
                             <option value="Housekeeping">Housekeeping</option>
@@ -740,6 +748,14 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Primary Role *</label>
                         <select id="candRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="Kitchen Helper">Kitchen Helper</option>
+                            <option value="Cook / Chef">Cook / Chef</option>
+                            <option value="Cashier">Cashier</option>
+                            <option value="Accountant">Accountant</option>
+                            <option value="Waiter / Captain / Steward">Waiter / Captain / Steward</option>
+                            <option value="Fresher">Fresher</option>
+                            <option value="Housekeeping / Dishwasher / Cleaner">Housekeeping / Dishwasher / Cleaner</option>
+                            <option value="Manager / Supervisor">Manager / Supervisor</option>
+                            <option value="Café Staff">Café Staff</option>
                             <option value="Tandoor Chef">Tandoor Chef</option>
                             <option value="Steward / Waiter">Steward / Waiter</option>
                             <option value="Housekeeping">Housekeeping</option>
@@ -908,6 +924,14 @@
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Role Needed *</label>
                         <select id="outRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="Kitchen Helper">Kitchen Helper</option>
+                            <option value="Cook / Chef">Cook / Chef</option>
+                            <option value="Cashier">Cashier</option>
+                            <option value="Accountant">Accountant</option>
+                            <option value="Waiter / Captain / Steward">Waiter / Captain / Steward</option>
+                            <option value="Fresher">Fresher</option>
+                            <option value="Housekeeping / Dishwasher / Cleaner">Housekeeping / Dishwasher / Cleaner</option>
+                            <option value="Manager / Supervisor">Manager / Supervisor</option>
+                            <option value="Café Staff">Café Staff</option>
                             <option value="Tandoor Chef">Tandoor Chef</option>
                             <option value="Steward / Waiter">Steward / Waiter</option>
                             <option value="Housekeeping">Housekeeping</option>
@@ -2154,7 +2178,7 @@
                         text: `Extract hospitality staffing candidate fields from this raw call/message text: "${text}".
                         Do NOT invent or fabricate a phone number if none is present (return empty string "" for phone if missing).
                         Normalize city/area to one of: ${CRM_LOCATIONS.join(", ")}. Return an empty string if no location is mentioned.
-                        Normalize role to one of: Kitchen Helper, Tandoor Chef, Steward / Waiter, Housekeeping, Delivery Rider.
+                        Normalize role to one of: Kitchen Helper, Cook / Chef, Cashier, Accountant, Waiter / Captain / Steward, Fresher, Housekeeping / Dishwasher / Cleaner, Manager / Supervisor, Café Staff, Tandoor Chef, Steward / Waiter, Housekeeping, Delivery Rider.
                         Create a concise uniqueTag (like father's name, native place, or experience) so same-name candidates never confuse recruiters.`
                     }]
                 }],
@@ -2200,10 +2224,17 @@
             const area = [...CRM_LOCATIONS].sort((a,b) => b.length-a.length).find(place => normalizedText.includes(place.toLowerCase())) || 'Thane';
 
             let role = 'Kitchen Helper';
-            if (/tandoor|chef/i.test(text)) role = 'Tandoor Chef';
-            else if (/steward|waiter/i.test(text)) role = 'Steward / Waiter';
-            else if (/housekeeping/i.test(text)) role = 'Housekeeping';
+            if (/tandoor/i.test(text)) role = 'Tandoor Chef';
+            else if (/kitchen helper/i.test(text)) role = 'Kitchen Helper';
+            else if (/cook|chef/i.test(text)) role = 'Cook / Chef';
+            else if (/cashier/i.test(text)) role = 'Cashier';
+            else if (/accountant|accounts/i.test(text)) role = 'Accountant';
+            else if (/steward|waiter|captain/i.test(text)) role = 'Waiter / Captain / Steward';
+            else if (/house\s*keeping|dish\s*washer|cleaner/i.test(text)) role = 'Housekeeping / Dishwasher / Cleaner';
+            else if (/manager|supervisor/i.test(text)) role = 'Manager / Supervisor';
+            else if (/caf[eé]/i.test(text)) role = 'Café Staff';
             else if (/delivery|rider/i.test(text)) role = 'Delivery Rider';
+            else if (/fresher/i.test(text)) role = 'Fresher';
 
             const words = text.replace(/[^a-zA-Z\s]/g, '').trim().split(/\s+/);
             const guessedName = words.slice(0, 2).join(' ') || '';
