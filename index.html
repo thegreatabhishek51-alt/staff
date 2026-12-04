@@ -825,7 +825,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Expected Salary (₹/mo) *</label>
-                        <input type="number" id="candSalary" required value="14500" min="5000" step="500" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div class="grid grid-cols-2 gap-2"><label class="text-xs">From (₹)<input type="number" id="candSalary" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="text-xs">To (₹)<input type="number" id="candSalaryMax" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label></div>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 pt-1">
@@ -946,7 +946,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Salary (₹/mo) *</label>
-                        <input type="number" id="outSalary" required value="15000" min="5000" step="500" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <div class="grid grid-cols-2 gap-2"><label class="text-xs">From (₹)<input type="number" id="outSalary" required value="15000" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="text-xs">To (₹)<input type="number" id="outSalaryMax" required value="15000" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label></div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Manager Contact</label>
@@ -1220,6 +1220,7 @@
                 openings: Number(row.openings ?? 1),
                 filled: Number(row.filled_count ?? 0),
                 salary: Number(row.salary_offer ?? 15000),
+                salaryMax: Number(row.salary_offer_max ?? row.salary_offer ?? 15000),
                 manager: row.manager_contact || '',
                 status: String(row.status || 'OPEN').toUpperCase(),
                 arrivalPingActive: Boolean(row.arrival_ping_active ?? false),
@@ -1238,6 +1239,7 @@
                 role: row.primary_role || 'Kitchen Helper',
                 area: row.preferred_area || 'Thane',
                 salary: Number(row.expected_salary ?? 14500),
+                salaryMax: Number(row.expected_salary_max ?? row.expected_salary ?? 14500),
                 activeToday: Boolean(row.active_today ?? false),
                 status: String(row.status || 'ACTIVE').toUpperCase(),
                 assignments: myAssigns.map(a => ({
@@ -1451,7 +1453,7 @@
                                         <span class="text-xs font-bold text-slate-400">${outlet.code}</span>
                                     </div>
                                     <h3 class="font-bold text-slate-900 text-sm sm:text-base mt-1">${outlet.name} <span class="text-xs font-normal text-slate-500">(${outlet.locality})</span></h3>
-                                    <p class="text-xs text-slate-600 mt-0.5">Need: <span class="font-semibold text-slate-800">${outlet.role}</span> • Filled: <span class="font-bold text-indigo-600">${outlet.filled}/${outlet.openings}</span> • ₹${outlet.salary.toLocaleString('en-IN')}/mo</p>
+                                    <p class="text-xs text-slate-600 mt-0.5">Need: <span class="font-semibold text-slate-800">${outlet.role}</span> • Filled: <span class="font-bold text-indigo-600">${outlet.filled}/${outlet.openings}</span> • ${formatSalaryBand(outlet)}/mo</p>
                                 </div>
                                 <div class="flex items-center gap-1.5">
                                     ${isBlinking ? `
@@ -1648,7 +1650,7 @@
                             <span class="text-xs font-bold text-slate-500">${o.city} • ${o.locality}</span>
                         </div>
                         <h4 class="font-bold text-base text-slate-900 mt-2">${o.name}</h4>
-                        <p class="text-xs font-semibold text-indigo-700 mt-0.5">${o.role} — ₹${o.salary.toLocaleString('en-IN')}/mo</p>
+                        <p class="text-xs font-semibold text-indigo-700 mt-0.5">${o.role} — ${formatSalaryBand(o)}/mo</p>
                         <p class="text-[11px] text-slate-500 mt-1">Manager: ${o.manager || 'N/A'}</p>
 
                         <div class="mt-3 p-2.5 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-between text-xs">
@@ -1755,7 +1757,7 @@
                             <div class="mt-2.5 flex flex-wrap gap-2 text-xs text-slate-600">
                                 <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-utensils mr-1 text-slate-400"></i>${c.role}</span>
                                 <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-location-dot mr-1 text-rose-500"></i>${c.area}</span>
-                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium">₹${c.salary.toLocaleString('en-IN')}/mo</span>
+                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium">${formatSalaryBand(c)}/mo</span>
                             </div>
 
                             <div class="mt-3 pt-3 border-t border-slate-100">
@@ -1832,7 +1834,7 @@
                                 <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${out.city}</span>
                                 ${isAreaMatch ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Area Match</span>` : ''}
                             </div>
-                            <p class="text-xs text-slate-500 mt-0.5">${out.role} • ₹${out.salary.toLocaleString('en-IN')}/mo</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${out.role} • ${formatSalaryBand(out)}/mo</p>
                         </div>
 
                         <div class="flex items-center gap-2">
@@ -1917,10 +1919,13 @@
             const outlet = state.outlets.find(o => String(o.id) === String(outletId));
             if (!cand || !outlet) return;
 
+            const agreed = window.prompt('Enter the final agreed monthly salary (₹). Offered: ' + formatSalaryBand(outlet), String(outlet.salary));
+            if (agreed === null) return;
+            if (!agreed.trim() || !Number.isFinite(Number(agreed)) || Number(agreed) < 0 || Number(agreed) > 99999999.99) { showToast('Enter a valid agreed salary.', 'error'); return; }
             const { error } = await supabaseClient.rpc('confirm_candidate_joined', {
                 p_candidate_id: cand.id,
                 p_outlet_id: outlet.id,
-                p_agreed_salary: Number(outlet.salary) || Number(cand.salary) || 15000,
+                p_agreed_salary: Number(agreed),
                 p_placement_fee: 3500
             });
 
@@ -2113,7 +2118,8 @@
                     phone: cleanPhone,
                     primary_role: primaryRole,
                     preferred_area: preferredArea,
-                    expected_salary: Number(extracted.salary) || 14500
+                    expected_salary: Number(extracted.salary) || 14500,
+                    expected_salary_max: Number(extracted.salary) || 14500
                 };
 
                 const { data: insertedCand, error } = await supabaseClient
@@ -2252,6 +2258,7 @@
         // =========================================================================
         // 8. MANUAL SUPABASE FORM HANDLERS (V5.1 Schema Exact)
         // =========================================================================
+        function formatSalaryBand(record) { const a = Number(record.salary), b = Number(record.salaryMax ?? a); return `₹${a.toLocaleString("en-IN")}${a === b ? "" : " – ₹" + b.toLocaleString("en-IN")}`; }
         async function saveManualCandidate(e) {
             e.preventDefault();
             const btn = document.getElementById('saveCandBtn');
@@ -2264,7 +2271,9 @@
                 const phone = document.getElementById('candPhone').value.trim();
                 const primaryRole = document.getElementById('candRole').value;
                 const preferredArea = document.getElementById('candArea').value;
-                const expectedSalary = Number(document.getElementById('candSalary').value) || 14000;
+                const expectedSalary = Number(document.getElementById('candSalary').value);
+                const expectedSalaryMax = Number(document.getElementById('candSalaryMax').value);
+                if (expectedSalaryMax < expectedSalary) { showToast('Maximum salary must be at least the minimum salary.', 'error'); return; }
                 const isAvailableToday = document.getElementById('candActiveToday').checked;
 
                 // Exact V5.1 `candidates` insert payload (database generates candidate_code)
@@ -2275,6 +2284,7 @@
                     primary_role: primaryRole,
                     preferred_area: preferredArea,
                     expected_salary: expectedSalary,
+                    expected_salary_max: expectedSalaryMax,
                     active_today: isAvailableToday
                 };
 
@@ -2324,7 +2334,9 @@
                 const locality = document.getElementById('outLocality').value.trim();
                 const roleNeeded = document.getElementById('outRole').value;
                 const openings = Number(document.getElementById('outOpenings').value) || 1;
-                const salaryOffer = Number(document.getElementById('outSalary').value) || 15000;
+                const salaryOffer = Number(document.getElementById('outSalary').value);
+                const salaryOfferMax = Number(document.getElementById('outSalaryMax').value);
+                if (salaryOfferMax < salaryOffer) { showToast('Maximum salary must be at least the minimum salary.', 'error'); return; }
                 const managerContact = document.getElementById('outManager').value.trim();
 
                 // Exact V5.1 `outlets` insert payload (database generates outlet_code)
@@ -2335,6 +2347,7 @@
                     role_needed: roleNeeded,
                     openings: openings,
                     salary_offer: salaryOffer,
+                    salary_offer_max: salaryOfferMax,
                     manager_contact: managerContact
                 };
 
@@ -2539,13 +2552,13 @@
         const editCandidateFields = [
             ['full_name','Full Name','text',2], ['unique_tag','Unique Identifier','text',2],
             ['phone','Phone Number','tel',10], ['primary_role','Primary Role','text',1],
-            ['preferred_area','Preferred Area','text',1], ['expected_salary','Expected Salary (₹/mo)','number',0],
+            ['preferred_area','Preferred Area','text',1], ['expected_salary','Expected Salary From (₹/mo)','number',0], ['expected_salary_max','Expected Salary To (₹/mo)','number',0],
             ['experience_years','Experience (years)','number',0]
         ];
         const editOutletFields = [
             ['name','Outlet Name','text',2], ['city','City','text',1], ['locality','Locality','text',1],
             ['role_needed','Required Role','text',1], ['openings','Total Vacancies','number',1],
-            ['salary_offer','Salary Offered (₹/mo)','number',0], ['manager_contact','Manager Contact','text',0]
+            ['salary_offer','Salary Offered From (₹/mo)','number',0], ['salary_offer_max','Salary Offered To (₹/mo)','number',0], ['manager_contact','Manager Contact','text',0]
         ];
         function cancelRecordEditor() {
             if (recordEditorBusy) return;
@@ -2582,7 +2595,7 @@
                         if (data[key] && !options.includes(data[key])) options.unshift(data[key]);
                         for (const place of options) { const option = document.createElement('option'); option.value = place; option.textContent = place; input.append(option); }
                     } else { input.type = type; }
-                    input.value = data[key] ?? ''; input.required = key !== 'manager_contact';
+                    input.value = data[key] ?? (key.endsWith('_salary_max') || key === 'salary_offer_max' ? data[key.slice(0,-4)] : '') ?? ''; input.required = key !== 'manager_contact';
                     input.className = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500';
                     if (type === 'number') { input.min = key === 'openings' ? Math.max(1,data.filled || 0) : min; input.step = key === 'openings' ? '1' : key === 'experience_years' ? '0.1' : '0.01'; }
                     else if (min) input.minLength = min;
@@ -2608,6 +2621,8 @@
                 if (key === 'commission_fee' && currentProfile?.role !== 'admin') continue;
                 if (value !== (type === 'number' ? Number(data[key]) : (data[key] ?? ''))) changes[key] = value;
             }
+            const salaryKey = table === 'candidates' ? 'expected_salary' : 'salary_offer';
+            if (Number(document.getElementById('edit_'+salaryKey+'_max').value) < Number(document.getElementById('edit_'+salaryKey).value)) { errorBox.textContent = 'Maximum salary must be at least the minimum salary.'; return; }
             if (!Object.keys(changes).length) { cancelRecordEditor(); return; }
             recordEditorBusy = true; save.disabled = true; save.textContent = 'Saving…';
             try {
