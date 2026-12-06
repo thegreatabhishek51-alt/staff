@@ -1607,83 +1607,29 @@
                 return matchArea && matchRole && matchStatus && matchSearch;
             });
 
-            const openOutlets = filtered.filter(o => o.status === 'OPEN');
-            const closedOrHoldOutlets = filtered.filter(o => o.status !== 'OPEN');
-
-            const openGrid = document.getElementById('openOutletsGrid');
-            const closedGrid = document.getElementById('closedHoldOutletsGrid');
-
-            openGrid.innerHTML = openOutlets.length ? openOutlets.map(o => renderOutletCard(o)).join('') :
-                `<div class="col-span-full p-6 text-center text-xs text-slate-500 bg-white rounded-2xl border border-slate-200">No open outlets match this area/role filter.</div>`;
-
-            closedGrid.innerHTML = closedOrHoldOutlets.length ? closedOrHoldOutlets.map(o => renderOutletCard(o)).join('') :
-                `<div class="col-span-full p-6 text-center text-xs text-slate-400 bg-slate-100/70 rounded-2xl border border-dashed border-slate-300">No On-Hold or Completed outlets in this view.</div>`;
+            const groups = new Map();
+            for (const o of state.outlets) { const key=o.parent||o.id; if(!groups.has(key)) groups.set(key,[]); groups.get(key).push(o); }
+            const visible = [...groups.values()].filter(g=>g.some(o=>filtered.includes(o)));
+            const openOutlets=visible.filter(g=>g.some(o=>o.status==='OPEN'));
+            const closedOrHoldOutlets=visible.filter(g=>!g.some(o=>o.status==='OPEN'));
+            document.getElementById('openOutletsGrid').innerHTML=openOutlets.map(renderOutletCard).join('') || '<p class="col-span-full text-sm text-slate-500">No open outlets match this filter.</p>';
+            document.getElementById('closedHoldOutletsGrid').innerHTML=closedOrHoldOutlets.map(renderOutletCard).join('') || '<p class="col-span-full text-sm text-slate-500">No on-hold or completed outlets.</p>';
         }
 
-        function renderOutletCard(o) {
-            let cardStyle = 'bg-white border-slate-200';
-            let badgeStyle = 'bg-indigo-100 text-indigo-700';
-            let statusLabel = 'OPEN HIRING';
-
-            if (o.status === 'HOLD') {
-                cardStyle = 'bg-amber-50/90 border-amber-300';
-                badgeStyle = 'bg-amber-200 text-amber-900';
-                statusLabel = 'ON HOLD';
-            } else if (o.status === 'COMPLETED') {
-                cardStyle = 'bg-emerald-50/90 border-emerald-300';
-                badgeStyle = 'bg-emerald-200 text-emerald-900';
-                statusLabel = 'COMPLETED / FILLED';
-            }
-
-            if (o.arrivalPingActive && o.status === 'OPEN') {
-                cardStyle += ' outlet-ping-blink';
-            }
-
-            const matchingPool = state.candidates.filter(c =>
-                c.area.toLowerCase() === o.city.toLowerCase() &&
-                c.role.toLowerCase() === o.role.toLowerCase()
-            );
-
-            return `
-                <div class="p-4 rounded-2xl border shadow-xs flex flex-col justify-between gap-3 ${cardStyle}">
-                    <div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeStyle}">${statusLabel}</span>
-                            <span class="text-xs font-bold text-slate-500">${o.city} • ${o.locality}</span>
-                        </div>
-                        <h4 class="font-bold text-base text-slate-900 mt-2">${o.name} <button type="button" onclick="setPriorityV2('${o.id}',${!o.priority})" class="text-amber-500" title="Toggle priority">${o.priority ? "★" : "☆"}</button></h4><p class="text-xs">${safeV2(o.notes || "")}</p>${mapV2(o.maps)}
-                        <p class="text-xs font-semibold text-indigo-700 mt-0.5">${o.role} — ${formatSalaryBand(o)}/mo</p>
-                        <p class="text-[11px] text-slate-500 mt-1">Manager: ${o.manager || 'N/A'}</p>
-
-                        <div class="mt-3 p-2.5 rounded-xl bg-white/80 border border-slate-200/80 flex items-center justify-between text-xs">
-                            <span>Positions Filled: <b>${o.filled} / ${o.openings}</b></span>
-                            <span class="text-emerald-700 font-semibold">${matchingPool.length} Area Matches</span>
-                        </div>
-                    </div>
-
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
-                        <span class="text-[11px] text-slate-400 font-semibold">${o.code}</span><button class="text-xs text-indigo-600" onclick="addRequirementV2('${o.parent || o.id}')">+ Add job requirement</button>
-                        <div class="flex items-center gap-1.5">
-                            <button type="button" onclick="openRecordEditor('outlets', '${o.id}')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-pen"></i> Edit</button>
-                            ${o.status !== 'OPEN' ? `
-                                <button onclick="changeOutletStatus('${o.id}', 'OPEN')" class="text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded-lg transition">
-                                    Re-Open
-                                </button>
-                            ` : ''}
-                            ${o.status !== 'HOLD' ? `
-                                <button onclick="changeOutletStatus('${o.id}', 'HOLD')" class="text-[11px] font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 px-2.5 py-1 rounded-lg transition">
-                                    Put on Hold
-                                </button>
-                            ` : ''}
-                            ${o.status !== 'COMPLETED' ? `
-                                <button onclick="changeOutletStatus('${o.id}', 'COMPLETED')" class="text-[11px] font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-900 px-2.5 py-1 rounded-lg transition">
-                                    Mark Completed
-                                </button>
-                            ` : ''}
-                        </div>
-                    </div>
-                </div>
-            `;
+        function renderOutletCard(group) {
+            const o=group.find(x=>!x.parent)||group[0];
+            const jobs=[o,...group.filter(x=>x.id!==o.id)];
+            const open=jobs.some(x=>x.status==='OPEN');
+            const priority=jobs.some(x=>x.priority);
+            const status=open?'OPEN HIRING':jobs.some(x=>x.status==='HOLD')?'ON HOLD':'COMPLETED';
+            return `<div class="p-4 rounded-2xl border shadow-xs flex flex-col gap-3 bg-white ${jobs.some(x=>x.arrivalPingActive&&x.status==='OPEN')?'outlet-ping-blink':'border-slate-200'}">
+              <div class="flex justify-between gap-2"><span class="px-2 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">${status}</span><span class="text-xs font-bold text-slate-500">${safeV2(o.city)} • ${safeV2(o.locality)}</span></div>
+              <div><h4 class="font-bold text-base">${safeV2(o.name)} <button onclick="setPriorityV2('${o.id}',${!priority})" class="text-amber-500">${priority?'★':'☆'}</button></h4><p class="text-xs text-slate-500">Manager: ${safeV2(o.manager||'N/A')}</p><p class="text-xs whitespace-pre-wrap">${safeV2(o.notes||'')}</p>${mapV2(o.maps)}</div>
+              <div class="text-xs font-bold text-slate-600">Job requirements</div>
+              ${jobs.map((j,i)=>{const matches=state.candidates.filter(c=>c.area.toLowerCase()===j.city.toLowerCase()&&c.role.toLowerCase()===j.role.toLowerCase()).length;return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2"><div class="flex justify-between gap-2"><span class="text-sm font-bold">${i+1}. ${safeV2(j.role)}</span><span class="text-[10px] text-slate-500">${safeV2(j.status)}</span></div><p class="text-xs font-semibold text-indigo-700">${formatSalaryBand(j)}/mo</p><div class="flex justify-between text-xs"><span>Positions filled: <b>${j.filled}/${j.openings}</b></span><span class="text-emerald-700">${matches} Area Matches</span></div><div class="flex flex-wrap gap-2 text-[11px]"><button class="bg-slate-200 rounded px-2 py-1" onclick="openRecordEditor('outlets','${j.id}')">Edit requirement</button>${j.status!=='OPEN'?`<button class="bg-indigo-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','OPEN')">Re-open</button>`:''}${j.status!=='HOLD'?`<button class="bg-amber-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','HOLD')">Put on Hold</button>`:''}${j.status!=='COMPLETED'?`<button class="bg-emerald-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','COMPLETED')">Mark Completed</button>`:''}</div></div>`}).join('')}
+              <div class="flex justify-between text-xs font-bold"><span>Total positions filled</span><span>${jobs.reduce((n,j)=>n+j.filled,0)}/${jobs.reduce((n,j)=>n+j.openings,0)}</span></div>
+              <div class="flex justify-between border-t pt-2 text-xs"><span class="text-slate-400">${safeV2(o.code)}</span><button class="text-indigo-600" onclick="addRequirementV2('${o.parent||o.id}')">+ Add job requirement</button></div>
+            </div>`;
         }
 
         async function changeOutletStatus(outletId, newStatus) {
@@ -2655,7 +2601,7 @@
         function safeV2(v){return String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));}
         function mapV2(v){return /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.(com|co\.in)\/maps([/?]))/.test(v||'') ? `<a class="text-xs text-indigo-600" href="${safeV2(v)}" target="_blank" rel="noopener noreferrer">Open Google Maps</a>`:'';}
         async function setPriorityV2(id,value){const {error}=await supabaseClient.rpc('set_outlet_priority',{p_id:id,p_priority:value});if(error)return handleDbError('Priority',error);await syncAllFromSupabase(false);}
-        async function addRequirementV2(id){const o=state.outlets.find(x=>x.id===id);if(!o)return;openOutletModal();document.getElementById('outName').value=o.name;document.getElementById('outCity').value=o.city;document.getElementById('outLocality').value=o.locality;document.getElementById('outManager').value=o.manager;document.getElementById('outParentV2').value=id;}
+        async function addRequirementV2(id){const o=state.outlets.find(x=>x.id===id);if(!o)return;openOutletModal();document.getElementById('outName').value=o.name;document.getElementById('outCity').value=o.city;document.getElementById('outLocality').value=o.locality;document.getElementById('outManager').value=o.manager;document.getElementById('outModeV2').value=o.maps?'maps':'manual';document.getElementById('outMapsV2').value=o.maps||'';document.getElementById('outParentV2').value=id;}
         function renderV2(){const groups=new Map();for(const o of state.outlets.filter(o=>o.priority)){const k=o.parent||o.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);}document.getElementById('priorityV2').innerHTML='<h2 class="font-bold text-amber-700">★ Priority customers</h2>'+([...groups.values()].map(g=>`<div class="border-b py-2"><b>${safeV2(g[0].name)} — ${safeV2(g[0].city)}</b>${g.map(o=>`<p class="text-xs">${safeV2(o.role)}: ${Math.max(0,o.openings-o.filled)} remaining · ${safeV2(o.status)}</p>`).join('')}</div>`).join('')||'<p class="text-xs">No priority customers.</p>');const norm=v=>String(v).trim().toLowerCase();const role=v=>({'steward / waiter':'waiter / captain / steward','housekeeping':'housekeeping / dishwasher / cleaner'}[norm(v)]||norm(v));const matches=[];for(const o of state.outlets.filter(o=>o.status==='OPEN'&&o.filled<o.openings)){for(const c of state.candidates.filter(c=>c.activeToday&&norm(c.area)===norm(o.city)&&role(c.role)===role(o.role)&&c.salary<=o.salaryMax&&o.salary<=c.salaryMax)){if(!c.assignments.some(a=>a.outletId===o.id))matches.push({o,c});}}matches.sort((a,b)=>Number(b.o.priority)-Number(a.o.priority));document.getElementById('matchV2').innerHTML='<h2 class="font-bold">Smart candidate matching</h2><p class="text-xs text-slate-500">Role, location and overlapping salary bands; available candidates only.</p>'+ (matches.slice(0,100).map(({o,c})=>`<div class="border-b py-2 text-sm">${o.priority?'★ ':''}${safeV2(o.name)} · ${safeV2(o.role)} — ${safeV2(c.name)} (${safeV2(c.code)}) <button class="text-indigo-600" onclick="openMultiAssignModal('${c.id}')">Review assignments</button></div>`).join('')||'<p class="text-xs">No compatible matches.</p>');}
         window.onload = bootstrapAuthSession;
     </script>
