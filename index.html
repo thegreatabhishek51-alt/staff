@@ -257,7 +257,7 @@
         <!-- ===================================================================== -->
         <!-- TAB 1: LIVE OPERATIONS & BLINKING OUTLET PINGS                        -->
         <!-- ===================================================================== -->
-        <div id="view-command" class="tab-view space-y-6">
+        <div id="view-command" class="tab-view space-y-6"><section id="priorityV2" class="bg-white rounded-2xl p-5 border"></section><section id="matchV2" class="bg-white rounded-2xl p-5 border"></section>
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <!-- Left 7 Cols: Active Outlet Arrival Ping Monitor -->
                 <div class="lg:col-span-7 space-y-4">
@@ -824,7 +824,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Expected Salary (₹/mo) *</label>
-                        <div class="grid grid-cols-2 gap-2"><label class="text-xs">From (₹)<input type="number" id="candSalary" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="text-xs">To (₹)<input type="number" id="candSalaryMax" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label></div>
+                        <div class="space-y-2"><label class="text-xs">Age<input id="candAgeV2" type="number" min="14" max="100" class="w-full border rounded p-2"></label><label class="text-xs">Education<input id="candEduV2" class="w-full border rounded p-2"></label><label class="text-xs">Notes<textarea id="candNotesV2" class="w-full border rounded p-2"></textarea></label></div><div class="grid grid-cols-2 gap-2"><label class="text-xs">From (₹)<input type="number" id="candSalary" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="text-xs">To (₹)<input type="number" id="candSalaryMax" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label></div>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 pt-1">
@@ -917,7 +917,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Locality / Area *</label>
-                        <input type="text" id="outLocality" required placeholder="e.g., Hiranandani Estate" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <input type="hidden" id="outParentV2"><label class="text-xs">Address mode<select id="outModeV2" class="border rounded p-2" onchange="document.getElementById('outMapsV2').classList.toggle('hidden',this.value!=='maps');document.getElementById('outLocality').classList.toggle('hidden',this.value==='maps')"><option value="manual">Manual address</option><option value="maps">Google Maps link</option></select></label><input type="url" id="outMapsV2" class="hidden w-full border rounded p-2" placeholder="https://maps.app.goo.gl/..."><input type="text" id="outLocality" placeholder="e.g., Hiranandani Estate" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Role Needed *</label>
@@ -1217,7 +1217,8 @@
                 locality: row.locality || '',
                 role: row.role_needed || 'Kitchen Helper',
                 openings: Number(row.openings ?? 1),
-                filled: Number(row.filled_count ?? 0),
+                filled: Number(row.filled ?? 0),
+                priority: row.is_priority, parent: row.parent_outlet_id, notes: row.notes, maps: row.maps_url,
                 salary: Number(row.salary_offer ?? 15000),
                 salaryMax: Number(row.salary_offer_max ?? row.salary_offer ?? 15000),
                 manager: row.manager_contact || '',
@@ -1240,7 +1241,8 @@
                 salary: Number(row.expected_salary ?? 14500),
                 salaryMax: Number(row.expected_salary_max ?? row.expected_salary ?? 14500),
                 activeToday: Boolean(row.active_today ?? false),
-                status: String(row.status || 'ACTIVE').toUpperCase(),
+                status: row.is_archived_joined ? 'JOINED' : 'ACTIVE',
+                notes: row.notes, age: row.age, education: row.education,
                 assignments: myAssigns.map(a => ({
                     id: a.id,
                     outletId: a.outlet_id,
@@ -1380,6 +1382,7 @@
         function renderAllViews() {
             updateKpis();
             renderCommandCenter();
+            renderV2();
             renderOutletsView();
             renderCandidatesView();
             renderJoinedView();
@@ -1648,7 +1651,7 @@
                             <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase ${badgeStyle}">${statusLabel}</span>
                             <span class="text-xs font-bold text-slate-500">${o.city} • ${o.locality}</span>
                         </div>
-                        <h4 class="font-bold text-base text-slate-900 mt-2">${o.name}</h4>
+                        <h4 class="font-bold text-base text-slate-900 mt-2">${o.name} <button type="button" onclick="setPriorityV2('${o.id}',${!o.priority})" class="text-amber-500" title="Toggle priority">${o.priority ? "★" : "☆"}</button></h4><p class="text-xs">${safeV2(o.notes || "")}</p>${mapV2(o.maps)}
                         <p class="text-xs font-semibold text-indigo-700 mt-0.5">${o.role} — ${formatSalaryBand(o)}/mo</p>
                         <p class="text-[11px] text-slate-500 mt-1">Manager: ${o.manager || 'N/A'}</p>
 
@@ -1659,7 +1662,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70">
-                        <span class="text-[11px] text-slate-400 font-semibold">${o.code}</span>
+                        <span class="text-[11px] text-slate-400 font-semibold">${o.code}</span><button class="text-xs text-indigo-600" onclick="addRequirementV2('${o.parent || o.id}')">+ Add job requirement</button>
                         <div class="flex items-center gap-1.5">
                             <button type="button" onclick="openRecordEditor('outlets', '${o.id}')" class="text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 px-2.5 py-1 rounded-lg"><i class="fa-solid fa-pen"></i> Edit</button>
                             ${o.status !== 'OPEN' ? `
@@ -1759,7 +1762,7 @@
                                 <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium">${formatSalaryBand(c)}/mo</span>
                             </div>
 
-                            <div class="mt-3 pt-3 border-t border-slate-100">
+                            <p class="text-xs mt-2">Age: ${safeV2(c.age ?? "Not provided")} · Education: ${safeV2(c.education || "Not provided")}</p><p class="text-xs whitespace-pre-wrap">${safeV2(c.notes || "")}</p><div class="mt-3 pt-3 border-t border-slate-100">
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-[11px] font-bold text-slate-500 uppercase">Assigned Outlets (${c.assignments.length})</span>
                                     <button type="button" onclick="openRecordEditor('candidates', '${c.id}')" class="text-xs font-bold text-indigo-600 hover:underline"><i class="fa-solid fa-pen"></i> Edit Details</button>
@@ -1925,7 +1928,7 @@
                 p_candidate_id: cand.id,
                 p_outlet_id: outlet.id,
                 p_agreed_salary: Number(agreed),
-                p_placement_fee: 3500
+                p_placement_fee: null
             });
 
             if (error) {
@@ -2292,7 +2295,7 @@
                     preferred_area: preferredArea,
                     expected_salary: expectedSalary,
                     expected_salary_max: expectedSalaryMax,
-                    active_today: isAvailableToday
+                    active_today: isAvailableToday, age: document.getElementById('candAgeV2').value ? Number(document.getElementById('candAgeV2').value) : null, education: document.getElementById('candEduV2').value, notes: document.getElementById('candNotesV2').value
                 };
 
                 const { data: insertedCand, error } = await supabaseClient
@@ -2338,7 +2341,7 @@
             try {
                 const name = document.getElementById('outName').value.trim();
                 const city = document.getElementById('outCity').value;
-                const locality = document.getElementById('outLocality').value.trim();
+                const mapsMode=document.getElementById('outModeV2').value==='maps'; const maps=mapsMode?document.getElementById('outMapsV2').value.trim():null; const locality=mapsMode?'Google Maps address':document.getElementById('outLocality').value.trim(); if(!locality|| (mapsMode&&!mapV2(maps))) {showToast('Enter a valid address or Google Maps link','warning');return;}
                 const roleNeeded = document.getElementById('outRole').value;
                 const openings = Number(document.getElementById('outOpenings').value) || 1;
                 const salaryOffer = Number(document.getElementById('outSalary').value);
@@ -2355,7 +2358,7 @@
                     openings: openings,
                     salary_offer: salaryOffer,
                     salary_offer_max: salaryOfferMax,
-                    manager_contact: managerContact
+                    manager_contact: managerContact, maps_url: maps, parent_outlet_id: document.getElementById('outParentV2').value || null
                 };
 
                 const { error } = await supabaseClient
@@ -2535,7 +2538,7 @@
         }
 
         function openCandidateModal() { openModal('candidateModal'); }
-        function openOutletModal() { openModal('outletModal'); }
+        function openOutletModal() { document.getElementById('outParentV2').value=''; openModal('outletModal'); }
         function openPaymentModal() { openModal('paymentModal'); }
 
         function showToast(message, type = 'info') {
@@ -2560,12 +2563,12 @@
             ['full_name','Full Name','text',2],
             ['phone','Phone Number','tel',10], ['primary_role','Primary Role','text',1],
             ['preferred_area','Preferred Area','text',1], ['expected_salary','Expected Salary From (₹/mo)','number',0], ['expected_salary_max','Expected Salary To (₹/mo)','number',0],
-            ['experience_years','Experience (years)','number',0]
+            ['experience_years','Experience (years)','number',0], ['age','Age','number',14], ['education','Education','text',0], ['notes','Notes','text',0]
         ];
         const editOutletFields = [
             ['name','Outlet Name','text',2], ['city','City','text',1], ['locality','Locality','text',1],
             ['role_needed','Required Role','text',1], ['openings','Total Vacancies','number',1],
-            ['salary_offer','Salary Offered From (₹/mo)','number',0], ['salary_offer_max','Salary Offered To (₹/mo)','number',0], ['manager_contact','Manager Contact','text',0]
+            ['salary_offer','Salary Offered From (₹/mo)','number',0], ['salary_offer_max','Salary Offered To (₹/mo)','number',0], ['manager_contact','Manager Contact','text',0], ['notes','Notes','text',0], ['maps_url','Google Maps link (optional)','url',0]
         ];
         function cancelRecordEditor() {
             if (recordEditorBusy) return;
@@ -2602,7 +2605,7 @@
                         if (data[key] && !options.includes(data[key])) options.unshift(data[key]);
                         for (const place of options) { const option = document.createElement('option'); option.value = place; option.textContent = place; input.append(option); }
                     } else { input.type = type; }
-                    input.value = data[key] ?? (key.endsWith('_salary_max') || key === 'salary_offer_max' ? data[key.slice(0,-4)] : '') ?? ''; input.required = key !== 'manager_contact';
+                    input.value = data[key] ?? (key.endsWith('_salary_max') || key === 'salary_offer_max' ? data[key.slice(0,-4)] : '') ?? ''; input.required = !['manager_contact','age','education','notes','maps_url'].includes(key);
                     input.className = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500';
                     if (type === 'number') { input.min = key === 'openings' ? Math.max(1,data.filled || 0) : min; input.step = key === 'openings' ? '1' : key === 'experience_years' ? '0.1' : '0.01'; }
                     else if (min) input.minLength = min;
@@ -2623,6 +2626,7 @@
             const changes = {};
             for (const [key,label,type,min] of definitions) {
                 const raw = document.getElementById('edit_'+key).value.trim();
+                if (key === 'age' && !raw) { if(data.age != null) changes.age=null; continue; }
                 const value = type === 'number' ? Number(raw) : raw;
                 if (type === 'number' ? (!raw || !Number.isFinite(value) || value < min) : (raw.length < min || (key === 'phone' && raw.replace(/\D/g,'').length < 10))) { errorBox.textContent = 'Please enter a valid '+label+'.'; return; }
                 if (key === 'commission_fee' && currentProfile?.role !== 'admin') continue;
@@ -2648,6 +2652,11 @@
             finally { recordEditorBusy = false; save.disabled = !recordEditor; save.textContent = 'Save Changes'; }
         }
 
+        function safeV2(v){return String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));}
+        function mapV2(v){return /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.(com|co\.in)\/maps([/?]))/.test(v||'') ? `<a class="text-xs text-indigo-600" href="${safeV2(v)}" target="_blank" rel="noopener noreferrer">Open Google Maps</a>`:'';}
+        async function setPriorityV2(id,value){const {error}=await supabaseClient.rpc('set_outlet_priority',{p_id:id,p_priority:value});if(error)return handleDbError('Priority',error);await syncAllFromSupabase(false);}
+        async function addRequirementV2(id){const o=state.outlets.find(x=>x.id===id);if(!o)return;openOutletModal();document.getElementById('outName').value=o.name;document.getElementById('outCity').value=o.city;document.getElementById('outLocality').value=o.locality;document.getElementById('outManager').value=o.manager;document.getElementById('outParentV2').value=id;}
+        function renderV2(){const groups=new Map();for(const o of state.outlets.filter(o=>o.priority)){const k=o.parent||o.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);}document.getElementById('priorityV2').innerHTML='<h2 class="font-bold text-amber-700">★ Priority customers</h2>'+([...groups.values()].map(g=>`<div class="border-b py-2"><b>${safeV2(g[0].name)} — ${safeV2(g[0].city)}</b>${g.map(o=>`<p class="text-xs">${safeV2(o.role)}: ${Math.max(0,o.openings-o.filled)} remaining · ${safeV2(o.status)}</p>`).join('')}</div>`).join('')||'<p class="text-xs">No priority customers.</p>');const norm=v=>String(v).trim().toLowerCase();const role=v=>({'steward / waiter':'waiter / captain / steward','housekeeping':'housekeeping / dishwasher / cleaner'}[norm(v)]||norm(v));const matches=[];for(const o of state.outlets.filter(o=>o.status==='OPEN'&&o.filled<o.openings)){for(const c of state.candidates.filter(c=>c.activeToday&&norm(c.area)===norm(o.city)&&role(c.role)===role(o.role)&&c.salary<=o.salaryMax&&o.salary<=c.salaryMax)){if(!c.assignments.some(a=>a.outletId===o.id))matches.push({o,c});}}matches.sort((a,b)=>Number(b.o.priority)-Number(a.o.priority));document.getElementById('matchV2').innerHTML='<h2 class="font-bold">Smart candidate matching</h2><p class="text-xs text-slate-500">Role, location and overlapping salary bands; available candidates only.</p>'+ (matches.slice(0,100).map(({o,c})=>`<div class="border-b py-2 text-sm">${o.priority?'★ ':''}${safeV2(o.name)} · ${safeV2(o.role)} — ${safeV2(c.name)} (${safeV2(c.code)}) <button class="text-indigo-600" onclick="openMultiAssignModal('${c.id}')">Review assignments</button></div>`).join('')||'<p class="text-xs">No compatible matches.</p>');}
         window.onload = bootstrapAuthSession;
     </script>
 </body>
