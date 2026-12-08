@@ -673,7 +673,7 @@
             <div class="bg-gradient-to-r from-indigo-600 to-violet-600 p-4 text-white flex items-center justify-between">
                 <div class="flex items-center gap-2">
                     <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
-                    <h3 class="font-bold text-base">AI Candidate Entry Tool (Voice / WhatsApp Paste)</h3>
+                    <h3 class="font-bold text-base">Smart Text Entry — Candidate / Outlet</h3>
                 </div>
                 <button onclick="closeModal('aiEntryModal')" class="text-white/80 hover:text-white">
                     <i class="fa-solid fa-xmark text-lg"></i>
@@ -681,9 +681,10 @@
             </div>
             <div class="p-5 space-y-4">
                 <p class="text-xs text-slate-600 leading-relaxed">
-                    Paste any raw WhatsApp message, call notes, or speak directly using your mic. Gemini AI will extract the candidate's name, unique identifier, phone, role, and preferred area—and auto-match open outlets!
+                    Choose a record type, paste a message or dictate notes, then review the extracted fields before saving. Text is parsed locally; no external AI service is required.
                 </p>
 
+                <label class="block text-xs font-semibold">Entry type<select id="smartEntryType" onchange="fillSampleAiPrompt(false)" class="w-full border rounded-xl p-2 mt-1"><option value="candidate">Candidate</option><option value="outlet">Outlet</option></select></label>
                 <div class="relative">
                     <textarea id="aiRawInput" rows="4" placeholder="Example: Rahul Sharma s/o Suresh Sharma, phone 9820112233, looking for Kitchen Helper job in Thane or Mulund, 2 years experience, expected salary 14500, active today..." class="w-full rounded-xl border border-slate-300 p-3 text-sm focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
                     <button type="button" onclick="startVoiceDictation()" id="voiceBtn" class="absolute bottom-3 right-3 bg-slate-100 hover:bg-rose-100 text-slate-700 hover:text-rose-600 text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 flex items-center gap-1.5 transition">
@@ -699,7 +700,7 @@
                 <div class="flex justify-end gap-2 pt-2">
                     <button onclick="closeModal('aiEntryModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
                     <button id="aiParseSubmitBtn" onclick="processAiCandidateEntry()" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-md flex items-center gap-2 transition">
-                        <i class="fa-solid fa-bolt text-amber-300"></i> Extract & Save Candidate
+                        <i class="fa-solid fa-bolt text-amber-300"></i> Extract & Review
                     </button>
                 </div>
             </div>
@@ -1997,11 +1998,6 @@
             openModal('aiEntryModal');
         }
 
-        function fillSampleAiPrompt() {
-            document.getElementById('aiRawInput').value =
-                "Call from Manoj Tiwari, father name Dinesh Tiwari, mobile 9892114477. Looking for Kitchen Helper job in Thane or Mulund area. 3 years hotel experience, expected salary 15000, ready to join today.";
-        }
-
         function startVoiceDictation() {
             const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRecognition) {
@@ -2029,180 +2025,32 @@
             recognition.start();
         }
 
-        async function processAiCandidateEntry() {
-            const rawText = document.getElementById('aiRawInput').value.trim();
-            if (!rawText) {
-                showToast('Please enter or dictate candidate details first.', 'warning');
-                return;
-            }
-
-            const btn = document.getElementById('aiParseSubmitBtn');
-            const originalHtml = btn.innerHTML;
-            btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> AI Extracting...`;
-
-            try {
-                let extracted;
-                try {
-                    extracted = await callGeminiCandidateExtractor(rawText);
-                } catch (_) {
-                    extracted = localFallbackParser(rawText);
-                }
-
-                // Do not fabricate missing phone numbers or required identity fields
-                const cleanPhone = String(extracted.phone || '').replace(/\D/g, '');
-                if (!extracted.name || cleanPhone.length < 10) {
-                    showToast('AI could not find a valid 10-digit phone number or full name in the text. Please include both before saving.', 'warning');
-                    return;
-                }
-
-                const preferredArea = extracted.area || 'Thane';
-                const primaryRole = extracted.role || 'Kitchen Helper';
-
-                if (!await checkCandidateIdentity(extracted.name, cleanPhone)) return;
-                // Exact V5.1 `candidates` insert schema (database auto-generates candidate_code)
-                const insertPayload = {
-                    full_name: extracted.name.trim(),
-                    phone: cleanPhone,
-                    primary_role: primaryRole,
-                    preferred_area: preferredArea,
-                    expected_salary: Number(extracted.salary) || 14500,
-                    expected_salary_max: Number(extracted.salary) || 14500
-                };
-
-                const { data: insertedCand, error } = await supabaseClient
-                    .from('candidates')
-                    .insert([insertPayload])
-                    .select('id, candidate_code')
-                    .single();
-
-                if (error || !insertedCand) {
-                    handleDbError('Save AI Candidate', error);
-                    return;
-                }
-
-                // Mark candidate available today using protected RPC `check_in_candidate_today`
-                const { error: checkInErr } = await supabaseClient.rpc('check_in_candidate_today', {
-                    p_candidate_id: insertedCand.id,
-                    p_is_available: true,
-                    p_preferred_shift: null,
-                    p_notes: 'Checked in via AI Quick Entry'
-                });
-
-                if (checkInErr) {
-                    handleDbError('AI Candidate Daily Check-In RPC', checkInErr);
-                }
-
-                const matchedOutlet = state.outlets.find(o =>
-                    o.status === 'OPEN' &&
-                    o.city.toLowerCase() === preferredArea.toLowerCase() &&
-                    o.role.toLowerCase() === primaryRole.toLowerCase()
-                );
-
-                if (matchedOutlet) {
-                    const { error: assignErr } = await supabaseClient
-                        .from('candidate_assignments')
-                        .insert([{
-                            candidate_id: insertedCand.id,
-                            outlet_id: matchedOutlet.id,
-                            status: 'AI_AUTO_MATCHED'
-                        }]);
-                    if (assignErr) {
-                        handleDbError('AI Auto-Match Assignment', assignErr);
-                    }
-                }
-
-                document.getElementById('aiRawInput').value = '';
-                closeModal('aiEntryModal');
-                await syncAllFromSupabase(false);
-                showToast(`AI saved ${extracted.name} (${insertedCand.candidate_code || ''})${matchedOutlet ? ` & matched to ${matchedOutlet.name}` : ''}!`, 'success');
-            } finally {
-                btn.disabled = false;
-                btn.innerHTML = originalHtml;
-            }
+        function smartParse(text, type) {
+            const clean=text.replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c)));
+            const field=(labels)=>{const m=clean.match(new RegExp('(?:^|[\\n;,])\\s*(?:'+labels+')\\s*[:=]\\s*([^\\n;,]+)','i'));return m?m[1].trim():'';};
+            const phone=(clean.match(/(?:\+91[ -]?)?[6-9](?:[ -]?\d){9}(?!\d)/)||[])[0]||'';
+            const loc=field('city|location|area|preferred area|शहर') || ([...CRM_LOCATIONS].sort((a,b)=>b.length-a.length).find(x=>new RegExp('(?:^|[^a-z])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z])','i').test(clean)) || (/\bngp\b|नागपुर/i.test(clean)?'Nagpur':''));
+            const roleText=field('role|job|position|requirement|काम')||clean;
+            const roles=[[/tandoor|तंदूर/i,'Tandoor Chef'],[/kitchen helper/i,'Kitchen Helper'],[/cook|chef|कुक|रसोइया/i,'Cook / Chef'],[/cashier/i,'Cashier'],[/accountant/i,'Accountant'],[/waiter|steward|captain/i,'Waiter / Captain / Steward'],[/house\s*keeping|dish\s*washer|cleaner|सफाई/i,'Housekeeping / Dishwasher / Cleaner'],[/manager|supervisor/i,'Manager / Supervisor'],[/delivery|rider/i,'Delivery Rider'],[/fresher/i,'Fresher'],[/caf[eé] staff/i,'Café Staff']];
+            const found=roles.filter(([r])=>r.test(roleText));
+            const role=found.length===1?found[0][1]:(found.length===2&&found[0][1]==='Tandoor Chef'&&found[1][1]==='Cook / Chef'?'Tandoor Chef':'');
+            const salaryText=field('salary|expected salary|offered salary|pay|वेतन|पगार') || (clean.match(/(?:salary|pay|पगार|वेतन|₹|rs\.?)\s*(?:is\s*)?[:=]?\s*([\d,.]+\s*k?(?:\s*(?:to|[-–—])\s*₹?\s*[\d,.]+\s*k?)?)/i)||[])[1]||'';
+            const nums=[...salaryText.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi)].map(m=>Number(m[1].replace(/,/g,''))*(m[2]?1000:1));
+            const name=field(type==='candidate'?'name|candidate|full name|नाम':'outlet|outlet name|hotel|restaurant|name|नाम') || (type==='candidate'?(clean.match(/(?:candidate name is|name is|call from)\s+([\p{L}]+(?:\s+[\p{L}]+){0,2})(?=[,;\n]|$)/iu)||[])[1]:'')||'';
+            return {name,phone,loc,role,min:nums[0]??'',max:nums[1]??nums[0]??'',age:field('age|उम्र').match(/\d+/)?.[0]||'',education:field('education|qualification|शिक्षा'),notes:field('notes|remarks'),address:field('address|locality|पता'),maps:(clean.match(/https:\/\/[^\s,;]+/g)||[]).find(x=>mapV2(x))||'',manager:field('manager|contact|manager contact')||phone,openings:field('openings|vacancies|positions|count').match(/\d+/)?.[0]||(clean.match(/\b(\d+)\s+(?:cooks?|chefs?|helpers?|waiters?|cleaners?|vacancies|positions)\b/i)||[])[1]||'',available:/ready to join today|available today|immediate joining/i.test(clean)};
         }
-
-        async function callGeminiCandidateExtractor(text) {
-            const apiKey = "";
-            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
-
-            const payload = {
-                contents: [{
-                    parts: [{
-                        text: `Extract hospitality staffing candidate fields from this raw call/message text: "${text}".
-                        Do NOT invent or fabricate a phone number if none is present (return empty string "" for phone if missing).
-                        Normalize city/area to one of: ${CRM_LOCATIONS.join(", ")}. Return an empty string if no location is mentioned.
-                        Normalize role to one of: Kitchen Helper, Cook / Chef, Cashier, Accountant, Waiter / Captain / Steward, Fresher, Housekeeping / Dishwasher / Cleaner, Manager / Supervisor, Café Staff, Tandoor Chef, Steward / Waiter, Housekeeping, Delivery Rider.
-                        Create a concise uniqueTag (like father's name, native place, or experience) so same-name candidates never confuse recruiters.`
-                    }]
-                }],
-                generationConfig: {
-                    responseMimeType: "application/json",
-                    responseSchema: {
-                        type: "OBJECT",
-                        properties: {
-                            name: { type: "STRING" },
-                            uniqueTag: { type: "STRING" },
-                            phone: { type: "STRING" },
-                            role: { type: "STRING" },
-                            area: { type: "STRING" },
-                            salary: { type: "NUMBER" }
-                        },
-                        required: ["name", "uniqueTag", "phone", "role", "area", "salary"]
-                    }
-                }
-            };
-
-            let delay = 1000;
-            for (let attempt = 0; attempt < 3; attempt++) {
-                const res = await fetch(apiUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    const rawJson = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-                    if (rawJson) return JSON.parse(rawJson);
-                }
-                await new Promise(r => setTimeout(r, delay));
-                delay *= 2;
-            }
-            throw new Error('Fallback triggered');
+        function fillSampleAiPrompt(load=true){const outlet=document.getElementById('smartEntryType').value==='outlet';const box=document.getElementById('aiRawInput');const sample=outlet?'Outlet: Grand Hotel\nCity: Nagpur\nAddress: Civil Lines\nRole: Cook\nOpenings: 2\nSalary: 15000-18000\nManager: 9876543210':'Name: Rahul Sharma\nPhone: 9876543210\nLocation: Nagpur\nRole: Cook\nSalary: 12000-15000\nAge: 24\nEducation: 12th pass\nNotes: 3 years experience';box.placeholder=sample;if(load)box.value=sample;}
+        async function processAiCandidateEntry(){
+            const raw=document.getElementById('aiRawInput').value.trim(),type=document.getElementById('smartEntryType').value;
+            if(!raw)return showToast('Paste or dictate details first.','warning');
+            const x=smartParse(raw,type),candidate=type==='candidate';
+            const modal=candidate?'candidateModal':'outletModal';
+            const form=document.querySelector('#'+modal+' form');form.reset();
+            const set=(id,value)=>{const el=document.getElementById(id);if(el.tagName==='SELECT'){const match=[...el.options].find(o=>o.value.toLowerCase()===String(value).toLowerCase());el.required=true;el.selectedIndex=match?match.index:-1;}else el.value=value;};
+            if(candidate){set('candName',x.name);set('candPhone',x.phone);set('candArea',x.loc);set('candRole',x.role);set('candSalary',x.min);set('candSalaryMax',x.max);set('candAgeV2',x.age);set('candEduV2',x.education);set('candNotesV2',x.notes||raw);document.getElementById('candActiveToday').checked=x.available;}
+            else{set('outParentV2','');set('outName',x.name);set('outCity',x.loc);set('outRole',x.role);set('outOpenings',x.openings);set('outSalary',x.min);set('outSalaryMax',x.max);set('outManager',x.manager);set('outLocality',x.address);set('outMapsV2',x.maps);set('outModeV2',x.maps?'maps':'manual');document.getElementById('outModeV2').dispatchEvent(new Event('change'));}
+            closeModal('aiEntryModal');openModal(modal);showToast('Review extracted fields and fill any blanks before saving.','warning');
         }
-
-        function localFallbackParser(text) {
-            const phoneMatch = text.match(/\b[6-9]\d{9}\b/);
-            const salaryMatch = text.match(/\b(1\d{4}|2\d{4}|3\d{4})\b/);
-            const normalizedText = text.toLowerCase();
-            const area = [...CRM_LOCATIONS].sort((a,b) => b.length-a.length).find(place => normalizedText.includes(place.toLowerCase())) || 'Thane';
-
-            let role = 'Kitchen Helper';
-            if (/tandoor/i.test(text)) role = 'Tandoor Chef';
-            else if (/kitchen helper/i.test(text)) role = 'Kitchen Helper';
-            else if (/cook|chef/i.test(text)) role = 'Cook / Chef';
-            else if (/cashier/i.test(text)) role = 'Cashier';
-            else if (/accountant|accounts/i.test(text)) role = 'Accountant';
-            else if (/steward|waiter|captain/i.test(text)) role = 'Waiter / Captain / Steward';
-            else if (/house\s*keeping|dish\s*washer|cleaner/i.test(text)) role = 'Housekeeping / Dishwasher / Cleaner';
-            else if (/manager|supervisor/i.test(text)) role = 'Manager / Supervisor';
-            else if (/caf[eé]/i.test(text)) role = 'Café Staff';
-            else if (/delivery|rider/i.test(text)) role = 'Delivery Rider';
-            else if (/fresher/i.test(text)) role = 'Fresher';
-
-            const words = text.replace(/[^a-zA-Z\s]/g, '').trim().split(/\s+/);
-            const guessedName = words.slice(0, 2).join(' ') || '';
-
-            return {
-                name: guessedName,
-                uniqueTag: 'AI Call Note',
-                phone: phoneMatch ? phoneMatch[0] : '',
-                role,
-                area,
-                salary: salaryMatch ? Number(salaryMatch[0]) : 14500
-            };
-        }
-
         // =========================================================================
         // 8. MANUAL SUPABASE FORM HANDLERS (V5.1 Schema Exact)
         // =========================================================================
