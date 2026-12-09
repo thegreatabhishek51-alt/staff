@@ -953,6 +953,7 @@
                         <input type="text" id="outManager" placeholder="Name & Phone" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                 </div>
+                <div><label for="outNotesV2" class="block text-xs font-semibold text-slate-600 mb-1">Outlet Notes (optional)</label><textarea id="outNotesV2" rows="3" placeholder="Food, accommodation, manager instructions, payment arrangements..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></textarea></div>
                 <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
                     <button type="button" onclick="closeModal('outletModal')" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancel</button>
                     <button type="submit" id="saveOutletBtn" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm">Save Outlet to Cloud</button>
@@ -1625,9 +1626,9 @@
             const status=open?'OPEN HIRING':jobs.some(x=>x.status==='HOLD')?'ON HOLD':'COMPLETED';
             return `<div class="p-4 rounded-2xl border shadow-xs flex flex-col gap-3 bg-white ${jobs.some(x=>x.arrivalPingActive&&x.status==='OPEN')?'outlet-ping-blink':'border-slate-200'}">
               <div class="flex justify-between gap-2"><span class="px-2 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">${status}</span><span class="text-xs font-bold text-slate-500">${safeV2(o.city)} • ${safeV2(o.locality)}</span></div>
-              <div><h4 class="font-bold text-base">${safeV2(o.name)} <button onclick="setPriorityV2('${o.id}',${!priority})" class="text-amber-500">${priority?'★':'☆'}</button></h4><p class="text-xs text-slate-500">Manager: ${safeV2(o.manager||'N/A')}</p><p class="text-xs whitespace-pre-wrap">${safeV2(o.notes||'')}</p>${mapV2(o.maps)}</div>
+              <div><h4 class="font-bold text-base">${safeV2(o.name)} <button onclick="setPriorityV2('${o.id}',${!priority})" class="text-amber-500">${priority?'★':'☆'}</button></h4><p class="text-xs text-slate-500">Manager: ${safeV2(o.manager||'N/A')}</p><div class="mt-2 rounded-lg bg-slate-50 border border-slate-200 p-2"><div class="flex justify-between items-center"><span class="text-xs font-bold text-slate-600">Outlet Notes</span><button class="text-xs text-indigo-600" onclick="openRecordEditor('outlets','${o.id}')">Edit notes</button></div><p class="text-xs whitespace-pre-wrap break-words">${safeV2(o.notes||'No notes added yet.')}</p></div>${mapV2(o.maps)}</div>
               <div class="text-xs font-bold text-slate-600">Job requirements</div>
-              ${jobs.map((j,i)=>{const matches=state.candidates.filter(c=>c.area.toLowerCase()===j.city.toLowerCase()&&c.role.toLowerCase()===j.role.toLowerCase()).length;return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2"><div class="flex justify-between gap-2"><span class="text-sm font-bold">${i+1}. ${safeV2(j.role)}</span><span class="text-[10px] text-slate-500">${safeV2(j.status)}</span></div><p class="text-xs font-semibold text-indigo-700">${formatSalaryBand(j)}/mo</p><div class="flex justify-between text-xs"><span>Positions filled: <b>${j.filled}/${j.openings}</b></span><span class="text-emerald-700">${matches} Area Matches</span></div><div class="flex flex-wrap gap-2 text-[11px]"><button class="bg-slate-200 rounded px-2 py-1" onclick="openRecordEditor('outlets','${j.id}')">Edit requirement</button>${j.status!=='OPEN'?`<button class="bg-indigo-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','OPEN')">Re-open</button>`:''}${j.status!=='HOLD'?`<button class="bg-amber-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','HOLD')">Put on Hold</button>`:''}${j.status!=='COMPLETED'?`<button class="bg-emerald-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','COMPLETED')">Mark Completed</button>`:''}</div></div>`}).join('')}
+              ${jobs.map((j,i)=>{const matches=state.candidates.filter(c=>c.area.toLowerCase()===j.city.toLowerCase()&&c.role.toLowerCase()===j.role.toLowerCase()).length;return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2"><div class="flex justify-between gap-2"><span class="text-sm font-bold">${i+1}. ${safeV2(j.role)}</span><span class="text-[10px] text-slate-500">${safeV2(j.status)}</span></div><p class="text-xs font-semibold text-indigo-700">${formatSalaryBand(j)}/mo</p>${j.id!==o.id&&j.notes?`<p class="text-xs whitespace-pre-wrap break-words"><b>Requirement notes:</b> ${safeV2(j.notes)}</p>`:''}<div class="flex justify-between text-xs"><span>Positions filled: <b>${j.filled}/${j.openings}</b></span><span class="text-emerald-700">${matches} Area Matches</span></div><div class="flex flex-wrap gap-2 text-[11px]"><button class="bg-slate-200 rounded px-2 py-1" onclick="openRecordEditor('outlets','${j.id}')">Edit requirement</button>${j.status!=='OPEN'?`<button class="bg-indigo-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','OPEN')">Re-open</button>`:''}${j.status!=='HOLD'?`<button class="bg-amber-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','HOLD')">Put on Hold</button>`:''}${j.status!=='COMPLETED'?`<button class="bg-emerald-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','COMPLETED')">Mark Completed</button>`:''}</div></div>`}).join('')}
               <div class="flex justify-between text-xs font-bold"><span>Total positions filled</span><span>${jobs.reduce((n,j)=>n+j.filled,0)}/${jobs.reduce((n,j)=>n+j.openings,0)}</span></div>
               <div class="flex justify-between border-t pt-2 text-xs"><span class="text-slate-400">${safeV2(o.code)}</span><button class="text-indigo-600" onclick="addRequirementV2('${o.parent||o.id}')">+ Add job requirement</button></div>
             </div>`;
@@ -2048,7 +2049,7 @@
             const form=document.querySelector('#'+modal+' form');form.reset();
             const set=(id,value)=>{const el=document.getElementById(id);if(el.tagName==='SELECT'){const match=[...el.options].find(o=>o.value.toLowerCase()===String(value).toLowerCase());el.required=true;el.selectedIndex=match?match.index:-1;}else el.value=value;};
             if(candidate){set('candName',x.name);set('candPhone',x.phone);set('candArea',x.loc);set('candRole',x.role);set('candSalary',x.min);set('candSalaryMax',x.max);set('candAgeV2',x.age);set('candEduV2',x.education);set('candNotesV2',x.notes||raw);document.getElementById('candActiveToday').checked=x.available;}
-            else{set('outParentV2','');set('outName',x.name);set('outCity',x.loc);set('outRole',x.role);set('outOpenings',x.openings);set('outSalary',x.min);set('outSalaryMax',x.max);set('outManager',x.manager);set('outLocality',x.address);set('outMapsV2',x.maps);set('outModeV2',x.maps?'maps':'manual');document.getElementById('outModeV2').dispatchEvent(new Event('change'));}
+            else{set('outParentV2','');set('outName',x.name);set('outCity',x.loc);set('outRole',x.role);set('outOpenings',x.openings);set('outSalary',x.min);set('outSalaryMax',x.max);set('outManager',x.manager);set('outLocality',x.address);set('outMapsV2',x.maps);set('outNotesV2',x.notes);set('outModeV2',x.maps?'maps':'manual');document.getElementById('outModeV2').dispatchEvent(new Event('change'));}
             closeModal('aiEntryModal');openModal(modal);showToast('Review extracted fields and fill any blanks before saving.','warning');
         }
         // =========================================================================
@@ -2152,7 +2153,7 @@
                     openings: openings,
                     salary_offer: salaryOffer,
                     salary_offer_max: salaryOfferMax,
-                    manager_contact: managerContact, maps_url: maps, parent_outlet_id: document.getElementById('outParentV2').value || null
+                    manager_contact: managerContact, notes: document.getElementById('outNotesV2').value.trim(), maps_url: maps, parent_outlet_id: document.getElementById('outParentV2').value || null
                 };
 
                 const { error } = await supabaseClient
@@ -2332,7 +2333,7 @@
         }
 
         function openCandidateModal() { openModal('candidateModal'); }
-        function openOutletModal() { document.getElementById('outParentV2').value=''; openModal('outletModal'); }
+        function openOutletModal() { document.getElementById('outNotesV2').value=''; document.getElementById('outParentV2').value=''; openModal('outletModal'); }
         function openPaymentModal() { openModal('paymentModal'); }
 
         function showToast(message, type = 'info') {
@@ -2393,12 +2394,12 @@
                     const wrapper = document.createElement('div');
                     const caption = document.createElement('label'); caption.textContent = label; caption.htmlFor = 'edit_'+key; caption.className = 'block text-xs font-semibold text-slate-600 mb-1';
                     const isLocation = key === 'preferred_area' || key === 'city';
-                    const input = document.createElement(isLocation ? 'select' : 'input'); input.id = 'edit_'+key;
+                    const input = document.createElement(isLocation ? 'select' : key === 'notes' ? 'textarea' : 'input'); if (key === 'notes') input.rows = 4; input.id = 'edit_'+key;
                     if (isLocation) {
                         const options = [...CRM_LOCATIONS];
                         if (data[key] && !options.includes(data[key])) options.unshift(data[key]);
                         for (const place of options) { const option = document.createElement('option'); option.value = place; option.textContent = place; input.append(option); }
-                    } else { input.type = type; }
+                    } else if (key !== 'notes') { input.type = type; }
                     input.value = data[key] ?? (key.endsWith('_salary_max') || key === 'salary_offer_max' ? data[key.slice(0,-4)] : '') ?? ''; input.required = !['manager_contact','age','education','notes','maps_url'].includes(key);
                     input.className = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500';
                     if (type === 'number') { input.min = key === 'openings' ? Math.max(1,data.filled || 0) : min; input.step = key === 'openings' ? '1' : key === 'experience_years' ? '0.1' : '0.01'; }
