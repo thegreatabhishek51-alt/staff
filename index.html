@@ -353,7 +353,7 @@
                             <option value="Jalna">Jalna</option>
                             <option value="Jharkhand">Jharkhand</option>
                             <option value="Kalyan">Kalyan</option>
-                            <option value="Karla">Karla</option>
+                            <option value="Kerala">Kerala</option>
                             <option value="Karnataka">Karnataka</option>
                             <option value="Kolhapur">Kolhapur</option>
                             <option value="Konkan">Konkan</option>
@@ -394,6 +394,7 @@
                             <option value="Waiter / Captain / Steward">Waiter / Captain / Steward</option>
                             <option value="Fresher">Fresher</option>
                             <option value="Housekeeping / Dishwasher / Cleaner">Housekeeping / Dishwasher / Cleaner</option>
+                            <option value="Dishwasher">Dishwasher</option>
                             <option value="Manager / Supervisor">Manager / Supervisor</option>
                             <option value="Café Staff">Café Staff</option>
                             <option value="Tandoor Chef">Tandoor Chef</option>
@@ -465,7 +466,7 @@
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
-                    <input type="text" id="candidateSearchInput" oninput="renderCandidatesView()" placeholder="Search by Name, CND-ID, Phone, Area..." class="sm:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <input type="text" id="candidateSearchInput" oninput="renderCandidatesView()" placeholder="Search name, ID, phone, job, area, gender..." class="sm:col-span-2 rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
                     <select id="candidateAreaFilter" onchange="renderCandidatesView()" class="rounded-xl border border-slate-300 px-3 py-2 text-sm bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 outline-none">
                         <option value="ALL">All Preferred Areas</option>
                         <option value="Agartala">Agartala</option>
@@ -494,7 +495,7 @@
                         <option value="Jalna">Jalna</option>
                         <option value="Jharkhand">Jharkhand</option>
                         <option value="Kalyan">Kalyan</option>
-                        <option value="Karla">Karla</option>
+                        <option value="Kerala">Kerala</option>
                         <option value="Karnataka">Karnataka</option>
                         <option value="Kolhapur">Kolhapur</option>
                         <option value="Konkan">Konkan</option>
@@ -723,7 +724,7 @@
       </div>
     </div>
     <div id="candidateModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-base">Register New Candidate</h3>
                 <button onclick="closeModal('candidateModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
@@ -745,87 +746,18 @@
                         <input type="tel" id="candPhone" required placeholder="e.g., 9876543210" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Primary Role *</label>
-                        <select id="candRole" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="Kitchen Helper">Kitchen Helper</option>
-                            <option value="Cook / Chef">Cook / Chef</option>
-                            <option value="Cashier">Cashier</option>
-                            <option value="Accountant">Accountant</option>
-                            <option value="Waiter / Captain / Steward">Waiter / Captain / Steward</option>
-                            <option value="Fresher">Fresher</option>
-                            <option value="Housekeeping / Dishwasher / Cleaner">Housekeeping / Dishwasher / Cleaner</option>
-                            <option value="Manager / Supervisor">Manager / Supervisor</option>
-                            <option value="Café Staff">Café Staff</option>
-                            <option value="Tandoor Chef">Tandoor Chef</option>
-                            <option value="Steward / Waiter">Steward / Waiter</option>
-                            <option value="Housekeeping">Housekeeping</option>
-                            <option value="Delivery Rider">Delivery Rider</option>
-                        </select>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Preferred job roles * (select multiple)</label>
+                        <div id="candRolePicker"></div>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Preferred City / Area *</label>
-                        <select id="candArea" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
-                            <option value="Agartala">Agartala</option>
-                            <option value="Ahmednagar (Ahilyanagar)">Ahmednagar (Ahilyanagar)</option>
-                            <option value="Akola">Akola</option>
-                            <option value="Alibag">Alibag</option>
-                            <option value="Amravati">Amravati</option>
-                            <option value="Beed">Beed</option>
-                            <option value="Betul (Madhya Pradesh)">Betul (Madhya Pradesh)</option>
-                            <option value="Bhandara">Bhandara</option>
-                            <option value="Chandrapur">Chandrapur</option>
-                            <option value="Chhatrapati Sambhajinagar">Chhatrapati Sambhajinagar</option>
-                            <option value="Chhattisgarh">Chhattisgarh</option>
-                            <option value="Chhindwara">Chhindwara</option>
-                            <option value="Dhule">Dhule</option>
-                            <option value="Dubai">Dubai</option>
-                            <option value="Gadchiroli">Gadchiroli</option>
-                            <option value="Goa">Goa</option>
-                            <option value="Gujarat">Gujarat</option>
-                            <option value="Haryana">Haryana</option>
-                            <option value="Himachal Pradesh">Himachal Pradesh</option>
-                            <option value="Hingoli">Hingoli</option>
-                            <option value="Hyderabad">Hyderabad</option>
-                            <option value="Indore">Indore</option>
-                            <option value="Jaipur">Jaipur</option>
-                            <option value="Jalna">Jalna</option>
-                            <option value="Jharkhand">Jharkhand</option>
-                            <option value="Kalyan">Kalyan</option>
-                            <option value="Karla">Karla</option>
-                            <option value="Karnataka">Karnataka</option>
-                            <option value="Kolhapur">Kolhapur</option>
-                            <option value="Konkan">Konkan</option>
-                            <option value="Latur">Latur</option>
-                            <option value="Lonavala">Lonavala</option>
-                            <option value="Mahabaleshwar">Mahabaleshwar</option>
-                            <option value="Mumbai">Mumbai</option>
-                            <option value="Nagpur">Nagpur</option>
-                            <option value="Nashik">Nashik</option>
-                            <option value="Navi Mumbai">Navi Mumbai</option>
-                            <option value="Panchgani">Panchgani</option>
-                            <option value="Pandharpur">Pandharpur</option>
-                            <option value="Panvel">Panvel</option>
-                            <option value="Pune">Pune</option>
-                            <option value="Punjab">Punjab</option>
-                            <option value="Raigad">Raigad</option>
-                            <option value="Rajasthan">Rajasthan</option>
-                            <option value="Ratnagiri">Ratnagiri</option>
-                            <option value="Sangli">Sangli</option>
-                            <option value="Satara">Satara</option>
-                            <option value="Shegaon">Shegaon</option>
-                            <option value="Solapur">Solapur</option>
-                            <option value="Tamil Nadu">Tamil Nadu</option>
-                            <option value="Thane" selected>Thane</option>
-                            <option value="Uttar Pradesh">Uttar Pradesh</option>
-                            <option value="Vadodara">Vadodara</option>
-                            <option value="Yavatmal">Yavatmal</option>
-                        </select>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Preferred cities / areas * (select multiple)</label>
+                        <div id="candAreaPicker"></div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Expected Salary (₹/mo) *</label>
-                        <div class="space-y-2"><label class="text-xs">Age<input id="candAgeV2" type="number" min="14" max="100" class="w-full border rounded p-2"></label><label class="text-xs">Education<input id="candEduV2" class="w-full border rounded p-2"></label><label class="text-xs">Notes<textarea id="candNotesV2" class="w-full border rounded p-2"></textarea></label></div><div class="grid grid-cols-2 gap-2"><label class="text-xs">From (₹)<input type="number" id="candSalary" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="text-xs">To (₹)<input type="number" id="candSalaryMax" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label></div>
+                        <div class="space-y-2"><label class="block text-xs">Gender<select id="candGender" class="w-full border rounded p-2"><option value="">Not recorded</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></label><label class="text-xs">Age<input id="candAgeV2" type="number" min="14" max="100" class="w-full border rounded p-2"></label><label class="text-xs">Education<input id="candEduV2" class="w-full border rounded p-2"></label><label class="text-xs">Notes<textarea id="candNotesV2" class="w-full border rounded p-2"></textarea></label></div><div class="grid grid-cols-2 gap-2"><label class="text-xs">From (₹)<input type="number" id="candSalary" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label><label class="text-xs">To (₹)<input type="number" id="candSalaryMax" required value="14500" min="0" step="0.01" max="99999999.99" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></label></div>
                     </div>
                 </div>
                 <div class="flex items-center gap-2 pt-1">
@@ -844,7 +776,7 @@
     <!-- ADD OUTLET REQUIREMENT MODAL                                              -->
     <!-- ========================================================================= -->
     <div id="outletModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden">
+        <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
                 <h3 class="font-bold text-base">Add New Outlet Requirement</h3>
                 <button onclick="closeModal('outletModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
@@ -857,7 +789,7 @@
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">City / Region *</label>
-                        <select id="outCity" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
+                        <select id="outCity" required onchange="suggestOutletStateV4()" class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500">
                             <option value="Agartala">Agartala</option>
                             <option value="Ahmednagar (Ahilyanagar)">Ahmednagar (Ahilyanagar)</option>
                             <option value="Akola">Akola</option>
@@ -884,7 +816,7 @@
                             <option value="Jalna">Jalna</option>
                             <option value="Jharkhand">Jharkhand</option>
                             <option value="Kalyan">Kalyan</option>
-                            <option value="Karla">Karla</option>
+                            <option value="Kerala">Kerala</option>
                             <option value="Karnataka">Karnataka</option>
                             <option value="Kolhapur">Kolhapur</option>
                             <option value="Konkan">Konkan</option>
@@ -913,6 +845,8 @@
                             <option value="Vadodara">Vadodara</option>
                             <option value="Yavatmal">Yavatmal</option>
                         </select>
+                        <label for="outState" class="block text-xs font-semibold text-slate-600 mt-2 mb-1">State / Territory *</label>
+                        <select id="outState" required class="w-full rounded-xl border border-slate-300 px-3 py-2 outline-none focus:ring-2 focus:ring-indigo-500"></select>
                     </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -930,6 +864,7 @@
                             <option value="Waiter / Captain / Steward">Waiter / Captain / Steward</option>
                             <option value="Fresher">Fresher</option>
                             <option value="Housekeeping / Dishwasher / Cleaner">Housekeeping / Dishwasher / Cleaner</option>
+                            <option value="Dishwasher">Dishwasher</option>
                             <option value="Manager / Supervisor">Manager / Supervisor</option>
                             <option value="Café Staff">Café Staff</option>
                             <option value="Tandoor Chef">Tandoor Chef</option>
@@ -966,7 +901,7 @@
     <!-- MULTI-OUTLET ASSIGNMENT & ARRIVAL PING MODAL                              -->
     <!-- ========================================================================= -->
     <div id="multiAssignModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl overflow-hidden">
+        <div class="bg-white rounded-2xl max-w-xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="p-4 bg-slate-900 text-white flex items-center justify-between">
                 <div>
                     <h3 class="font-bold text-base">Assign Multiple Outlets & Ping Arrival</h3>
@@ -974,7 +909,12 @@
                 </div>
                 <button onclick="closeModal('multiAssignModal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div id="assignOutletsChecklist" class="p-5 space-y-2.5 max-h-[65vh] overflow-y-auto"></div>
+            <div class="px-5 pt-4 pb-3 border-b border-slate-100 space-y-2">
+                <label for="assignSearchV4" class="block text-xs font-semibold text-slate-600">Search outlets</label>
+                <input id="assignSearchV4" type="search" oninput="renderMultiAssignChecklist()" placeholder="Outlet name, city, state, job or outlet ID" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500 outline-none">
+                <div class="flex flex-wrap items-center justify-between gap-2"><label class="flex items-center gap-2 text-xs text-slate-700"><input id="assignMatchesV4" type="checkbox" onchange="renderMultiAssignChecklist()"> Preferred city &amp; role only</label><span id="assignResultsV4" class="text-xs text-slate-500" aria-live="polite"></span></div>
+            </div>
+            <div id="assignOutletsChecklist" class="px-5 py-3 space-y-2.5 max-h-[52vh] overflow-y-auto"></div>
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end">
                 <button onclick="closeModal('multiAssignModal')" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white">Done</button>
             </div>
@@ -1045,7 +985,73 @@
             }
         });
 
-        const CRM_LOCATIONS = ["Agartala", "Ahmednagar (Ahilyanagar)", "Akola", "Alibag", "Amravati", "Beed", "Betul (Madhya Pradesh)", "Bhandara", "Chandrapur", "Chhatrapati Sambhajinagar", "Chhattisgarh", "Chhindwara", "Dhule", "Dubai", "Gadchiroli", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Hingoli", "Hyderabad", "Indore", "Jaipur", "Jalna", "Jharkhand", "Kalyan", "Karla", "Karnataka", "Kolhapur", "Konkan", "Latur", "Lonavala", "Mahabaleshwar", "Mumbai", "Nagpur", "Nashik", "Navi Mumbai", "Panchgani", "Pandharpur", "Panvel", "Pune", "Punjab", "Raigad", "Rajasthan", "Ratnagiri", "Sangli", "Satara", "Shegaon", "Solapur", "Tamil Nadu", "Thane", "Uttar Pradesh", "Vadodara", "Yavatmal"];
+        const CRM_LOCATIONS = ["Agartala", "Ahmednagar (Ahilyanagar)", "Akola", "Alibag", "Amravati", "Beed", "Betul (Madhya Pradesh)", "Bhandara", "Chandrapur", "Chhatrapati Sambhajinagar", "Chhattisgarh", "Chhindwara", "Dhule", "Dubai", "Gadchiroli", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Hingoli", "Hyderabad", "Indore", "Jaipur", "Jalna", "Jharkhand", "Kalyan", "Kerala", "Karnataka", "Kolhapur", "Konkan", "Latur", "Lonavala", "Mahabaleshwar", "Mumbai", "Nagpur", "Nashik", "Navi Mumbai", "Panchgani", "Pandharpur", "Panvel", "Pune", "Punjab", "Raigad", "Rajasthan", "Ratnagiri", "Sangli", "Satara", "Shegaon", "Solapur", "Tamil Nadu", "Thane", "Uttar Pradesh", "Vadodara", "Yavatmal"];
+        const CRM_ROLES_V4 = ["Kitchen Helper","Cook / Chef","Cashier","Accountant","Waiter / Captain / Steward","Fresher","Housekeeping / Dishwasher / Cleaner","Dishwasher","Manager / Supervisor","Café Staff","Tandoor Chef","Steward / Waiter","Housekeeping","Delivery Rider"];
+        const CRM_STATES_V4 = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Dubai (UAE)","Other / International"];
+        const CRM_GENDERS_V4 = ["Male","Female","Other","Prefer not to say"];
+        const normTextV4 = v => String(v??'').trim().toLowerCase();
+        const normalizePlaceV4 = v => /^(karla|kerla|kerala)$/i.test(String(v??'').trim()) ? 'Kerala' : String(v??'').trim();
+        function cleanListV4(values, transform=v=>String(v??'').trim()) {
+            const seen=new Set(), result=[];
+            for(const raw of values||[]){const v=transform(raw),k=normTextV4(v);if(k&&!seen.has(k)){seen.add(k);result.push(v);}}
+            return result;
+        }
+        function preferenceListV4(values, legacy, transform) {
+            return cleanListV4(Array.isArray(values)&&values.length?values:[legacy],transform);
+        }
+        const STATE_GROUPS_V4 = {
+            "Maharashtra":["Ahmednagar (Ahilyanagar)","Akola","Alibag","Amravati","Beed","Bhandara","Chandrapur","Chhatrapati Sambhajinagar","Dhule","Gadchiroli","Hingoli","Jalna","Kalyan","Kolhapur","Konkan","Latur","Lonavala","Mahabaleshwar","Mumbai","Nagpur","Nashik","Navi Mumbai","Panchgani","Pandharpur","Panvel","Pune","Raigad","Ratnagiri","Sangli","Satara","Shegaon","Solapur","Thane","Yavatmal"],
+            "Madhya Pradesh":["Betul (Madhya Pradesh)","Chhindwara","Indore"],"Tripura":["Agartala"],"Telangana":["Hyderabad"],"Rajasthan":["Jaipur"],"Gujarat":["Vadodara"],"Dubai (UAE)":["Dubai"]
+        };
+        function inferStateV4(city) {
+            const k=normTextV4(normalizePlaceV4(city));
+            return CRM_STATES_V4.find(v=>normTextV4(v)===k)||Object.entries(STATE_GROUPS_V4).find(([_,cities])=>cities.some(c=>normTextV4(c)===k))?.[0]||'';
+        }
+        function fillSelectV4(el, options, value='', placeholder='Not recorded') {
+            el.replaceChildren(new Option(placeholder,''));
+            for(const v of cleanListV4([...options,value])) el.add(new Option(v,v));
+            el.value=value||'';
+        }
+        function suggestOutletStateV4() {
+            const input=document.getElementById('outState');
+            input.value=inferStateV4(document.getElementById('outCity').value);
+        }
+        function roleMatchesV4(a,b) {
+            a=normTextV4(a);b=normTextV4(b);
+            const waiter=v=>v==='steward / waiter'?'waiter / captain / steward':v;
+            const group='housekeeping / dishwasher / cleaner';
+            const members=['housekeeping','dishwasher','cleaner','dish washer'];
+            return waiter(a)===waiter(b)||(a===group&&members.includes(b))||(b===group&&members.includes(a));
+        }
+        function areaMatchesV4(c,o) {
+            return c.areas.some(a=>[o.city,o.outletState||inferStateV4(o.city)].some(v=>normTextV4(normalizePlaceV4(v))===normTextV4(normalizePlaceV4(a))));
+        }
+        function candidateRoleMatchesV4(c,o) {return c.roles.some(r=>roleMatchesV4(r,o.role));}
+        function candidateMatchesV4(c,o) {return areaMatchesV4(c,o)&&candidateRoleMatchesV4(c,o);}
+        // Compact accessible checkbox picker; the search only hides options, not selections.
+        function buildPickerV4(host, options, selected=[], placeholder='Select one or more') {
+            const details=document.createElement('details');details.className='border border-slate-300 rounded-xl bg-white';
+            const summary=document.createElement('summary');summary.className='px-3 py-2 text-xs font-semibold cursor-pointer break-words';details.append(summary);
+            const body=document.createElement('div');body.className='p-2 border-t border-slate-100 space-y-2';
+            const search=document.createElement('input');search.type='search';search.placeholder='Search options...';search.setAttribute('aria-label','Search options');search.className='w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs';
+            search.addEventListener('keydown',e=>{if(e.key==='Enter')e.preventDefault();});
+            const list=document.createElement('div');list.className='max-h-40 overflow-y-auto space-y-1';
+            const set=new Set(selected.map(normTextV4));
+            for(const value of cleanListV4([...selected,...options])){
+                const label=document.createElement('label');label.className='flex items-start gap-2 text-xs px-1 py-1 cursor-pointer';label.dataset.search=normTextV4(value);
+                const input=document.createElement('input');input.type='checkbox';input.value=value;input.checked=set.has(normTextV4(value));input.className='mt-0.5 h-4 w-4 accent-indigo-600 shrink-0';
+                label.append(input,document.createTextNode(value));list.append(label);
+            }
+            search.addEventListener('input',()=>{for(const label of list.children)label.hidden=!label.dataset.search.includes(normTextV4(search.value));});
+            body.append(search,list);details.append(body);host.replaceChildren(details);
+            const update=()=>{const values=pickerValuesV4(host);summary.textContent=values.length?values.join(', '):placeholder;};
+            list.addEventListener('change',update);update();
+        }
+        function pickerValuesV4(host){return [...host.querySelectorAll('input[type=checkbox]:checked')].map(el=>el.value);}
+        function resetCandidatePickersV4(areas=[],roles=[]) {
+            buildPickerV4(document.getElementById('candAreaPicker'),CRM_LOCATIONS,areas,'Choose preferred cities / areas');
+            buildPickerV4(document.getElementById('candRolePicker'),CRM_ROLES_V4,roles,'Choose preferred job roles');
+        }
         let currentUser = null;
         let currentProfile = null;
 
@@ -1215,7 +1221,8 @@
                 id: row.id, quality: row.quality_status, qualityNote: row.quality_note, creator: row.created_by, editor: row.last_edited_by, created: row.created_at, updated: row.updated_at,
                 code: row.outlet_code || String(row.id).slice(0, 8),
                 name: row.name || 'Unnamed Outlet',
-                city: row.city || 'Thane',
+                city: normalizePlaceV4(row.city || 'Thane'),
+                outletState: row.outlet_state || inferStateV4(row.city),
                 locality: row.locality || '',
                 role: row.role_needed || 'Kitchen Helper',
                 openings: Number(row.openings ?? 1),
@@ -1239,7 +1246,10 @@
                 uniqueTag: row.candidate_code || 'Verified',
                 phone: row.phone || '',
                 role: row.primary_role || 'Kitchen Helper',
-                area: row.preferred_area || 'Thane',
+                area: normalizePlaceV4(row.preferred_area || ''),
+                roles: preferenceListV4(row.preferred_roles,row.primary_role),
+                areas: preferenceListV4(row.preferred_areas,row.preferred_area,normalizePlaceV4),
+                gender: row.gender || '',
                 salary: Number(row.expected_salary ?? 14500),
                 salaryMax: Number(row.expected_salary_max ?? row.expected_salary ?? 14500),
                 activeToday: Boolean(row.active_today ?? false),
@@ -1392,6 +1402,7 @@
             renderNotifications();
             renderAdminView();
             renderQualityV3();
+            if(!document.getElementById('multiAssignModal').classList.contains('hidden'))renderMultiAssignChecklist();
         }
 
         function switchTab(tabName) {
@@ -1510,7 +1521,7 @@
                                         <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${cand.code}</span>
                                         <span class="text-[10px] font-medium px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700">${cand.uniqueTag}</span>
                                     </div>
-                                    <p class="text-[11px] text-slate-600 mt-0.5">${cand.role} • <span class="font-semibold">${cand.area}</span> • 📞 ${cand.phone}</p>
+                                    <p class="text-[11px] text-slate-600 mt-0.5">${safeV2(cand.roles.join(', '))} • <span class="font-semibold">${safeV2(cand.areas.join(', '))}</span> • 📞 ${cand.phone}</p>
                                 </div>
                                 <button onclick="toggleDailyActive('${cand.id}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg transition ${cand.activeToday ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
                                     ${cand.activeToday ? 'Active Today' : 'Check-In Today'}
@@ -1606,6 +1617,7 @@
                     o.name.toLowerCase().includes(search) ||
                     o.locality.toLowerCase().includes(search) ||
                     o.city.toLowerCase().includes(search) ||
+                    normTextV4(o.outletState).includes(search) ||
                     o.role.toLowerCase().includes(search);
                 return matchArea && matchRole && matchStatus && matchSearch;
             });
@@ -1626,10 +1638,10 @@
             const priority=jobs.some(x=>x.priority);
             const status=open?'OPEN HIRING':jobs.some(x=>x.status==='HOLD')?'ON HOLD':'COMPLETED';
             return `<div class="p-4 rounded-2xl border shadow-xs flex flex-col gap-3 bg-white ${jobs.some(x=>x.arrivalPingActive&&x.status==='OPEN')?'outlet-ping-blink':'border-slate-200'}">
-              <div class="flex justify-between gap-2"><span class="px-2 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">${status}</span><span class="text-xs font-bold text-slate-500">${safeV2(o.city)} • ${safeV2(o.locality)}</span></div>
+              <div class="flex justify-between gap-2"><span class="px-2 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">${status}</span><span class="text-xs font-bold text-slate-500">${safeV2(cleanListV4([o.city,o.outletState,o.locality]).join(' • '))}</span></div>
               <div><h4 class="font-bold text-base">${safeV2(o.name)} <button onclick="setPriorityV2('${o.id}',${!priority})" class="text-amber-500">${priority?'★':'☆'}</button></h4><p class="text-xs text-slate-500">Manager: ${safeV2(o.manager||'N/A')}</p><div class="mt-2 rounded-lg bg-slate-50 border border-slate-200 p-2"><div class="flex justify-between items-center"><span class="text-xs font-bold text-slate-600">Outlet Notes</span><button class="text-xs text-indigo-600" onclick="openRecordEditor('outlets','${o.id}')">Edit notes</button></div><p class="text-xs whitespace-pre-wrap break-words">${safeV2(o.notes||'No notes added yet.')}</p></div>${mapV2(o.maps)}</div>
               <div class="text-xs font-bold text-slate-600">Job requirements</div>
-              ${jobs.map((j,i)=>{const matches=state.candidates.filter(c=>c.area.toLowerCase()===j.city.toLowerCase()&&c.role.toLowerCase()===j.role.toLowerCase()).length;return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2"><div class="flex justify-between gap-2"><span class="text-sm font-bold">${i+1}. ${safeV2(j.role)}</span><span class="text-[10px] text-slate-500">${safeV2(j.status)}</span></div><p class="text-xs font-semibold text-indigo-700">${formatSalaryBand(j)}/mo</p>${qualityCardV3(j,"outlets")}${j.id!==o.id&&j.notes?`<p class="text-xs whitespace-pre-wrap break-words"><b>Requirement notes:</b> ${safeV2(j.notes)}</p>`:''}<div class="flex justify-between text-xs"><span>Positions filled: <b>${j.filled}/${j.openings}</b></span><span class="text-emerald-700">${matches} Area Matches</span></div><div class="flex flex-wrap gap-2 text-[11px]"><button class="bg-slate-200 rounded px-2 py-1" onclick="openRecordEditor('outlets','${j.id}')">Edit requirement</button>${j.status!=='OPEN'?`<button class="bg-indigo-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','OPEN')">Re-open</button>`:''}${j.status!=='HOLD'?`<button class="bg-amber-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','HOLD')">Put on Hold</button>`:''}${j.status!=='COMPLETED'?`<button class="bg-emerald-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','COMPLETED')">Mark Completed</button>`:''}</div></div>`}).join('')}
+              ${jobs.map((j,i)=>{const matches=state.candidates.filter(c=>candidateMatchesV4(c,j)).length;return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2"><div class="flex justify-between gap-2"><span class="text-sm font-bold">${i+1}. ${safeV2(j.role)}</span><span class="text-[10px] text-slate-500">${safeV2(j.status)}</span></div><p class="text-xs font-semibold text-indigo-700">${formatSalaryBand(j)}/mo</p>${qualityCardV3(j,"outlets")}${j.id!==o.id&&j.notes?`<p class="text-xs whitespace-pre-wrap break-words"><b>Requirement notes:</b> ${safeV2(j.notes)}</p>`:''}<div class="flex justify-between text-xs"><span>Positions filled: <b>${j.filled}/${j.openings}</b></span><span class="text-emerald-700">${matches} Area Matches</span></div><div class="flex flex-wrap gap-2 text-[11px]"><button class="bg-slate-200 rounded px-2 py-1" onclick="openRecordEditor('outlets','${j.id}')">Edit requirement</button>${j.status!=='OPEN'?`<button class="bg-indigo-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','OPEN')">Re-open</button>`:''}${j.status!=='HOLD'?`<button class="bg-amber-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','HOLD')">Put on Hold</button>`:''}${j.status!=='COMPLETED'?`<button class="bg-emerald-100 rounded px-2 py-1" onclick="changeOutletStatus('${j.id}','COMPLETED')">Mark Completed</button>`:''}</div></div>`}).join('')}
               <div class="flex justify-between text-xs font-bold"><span>Total positions filled</span><span>${jobs.reduce((n,j)=>n+j.filled,0)}/${jobs.reduce((n,j)=>n+j.openings,0)}</span></div>
               <div class="flex justify-between border-t pt-2 text-xs"><span class="text-slate-400">${safeV2(o.code)}</span><button class="text-indigo-600" onclick="addRequirementV2('${o.parent||o.id}')">+ Add job requirement</button></div>
             </div>`;
@@ -1669,13 +1681,14 @@
             });
 
             const filtered = state.candidates.filter(c => {
-                const matchArea = areaFilter === 'ALL' || c.area.toLowerCase() === areaFilter.toLowerCase();
+                const matchArea = areaFilter === 'ALL' || c.areas.some(a=>normTextV4(a)===normTextV4(areaFilter));
                 const matchQuery = !query ||
                     c.name.toLowerCase().includes(query) ||
                     c.code.toLowerCase().includes(query) ||
                     c.uniqueTag.toLowerCase().includes(query) ||
                     c.phone.includes(query) ||
-                    c.role.toLowerCase().includes(query);
+                    c.roles.some(v=>normTextV4(v).includes(query)) ||
+                    c.areas.some(v=>normTextV4(v).includes(query)) || normTextV4(c.gender).includes(query);
                 return matchArea && matchQuery;
             });
 
@@ -1706,12 +1719,12 @@
                             </div>
 
                             <div class="mt-2.5 flex flex-wrap gap-2 text-xs text-slate-600">
-                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-utensils mr-1 text-slate-400"></i>${c.role}</span>
-                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-location-dot mr-1 text-rose-500"></i>${c.area}</span>
+                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-utensils mr-1 text-slate-400"></i>${safeV2(c.roles.join(', '))}</span>
+                                <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium"><i class="fa-solid fa-location-dot mr-1 text-rose-500"></i>${safeV2(c.areas.join(', '))}</span>
                                 <span class="bg-slate-100 px-2.5 py-1 rounded-lg font-medium">${formatSalaryBand(c)}/mo</span>
                             </div>
 
-                            ${qualityCardV3(c,"candidates")}<p class="text-xs mt-2">Age: ${safeV2(c.age ?? "Not provided")} · Education: ${safeV2(c.education || "Not provided")}</p><p class="text-xs whitespace-pre-wrap">${safeV2(c.notes || "")}</p><div class="mt-3 pt-3 border-t border-slate-100">
+                            ${qualityCardV3(c,"candidates")}<p class="text-xs mt-2">Gender: ${safeV2(c.gender || 'Not recorded')} · Age: ${safeV2(c.age ?? "Not provided")} · Education: ${safeV2(c.education || "Not provided")}</p><p class="text-xs whitespace-pre-wrap">${safeV2(c.notes || "")}</p><div class="mt-3 pt-3 border-t border-slate-100">
                                 <div class="flex items-center justify-between mb-1.5">
                                     <span class="text-[11px] font-bold text-slate-500 uppercase">Assigned Outlets (${c.assignments.length})</span>
                                     <button type="button" onclick="openRecordEditor('candidates', '${c.id}')" class="text-xs font-bold text-indigo-600 hover:underline"><i class="fa-solid fa-pen"></i> Edit Details</button>
@@ -1756,7 +1769,9 @@
             const cand = state.candidates.find(c => String(c.id) === String(candId));
             if (!cand) return;
 
-            document.getElementById('assignModalSubtitle').textContent = `${cand.name} (${cand.code} • ${cand.uniqueTag}) — Preferred: ${cand.area}`;
+            document.getElementById('assignModalSubtitle').textContent = `${cand.name} (${cand.code}) — ${cand.areas.join(', ')} • ${cand.roles.join(', ')}`;
+            document.getElementById('assignSearchV4').value='';
+            document.getElementById('assignMatchesV4').checked=false;
             renderMultiAssignChecklist();
             openModal('multiAssignModal');
         }
@@ -1765,27 +1780,34 @@
             const cand = state.candidates.find(c => String(c.id) === String(activeAssignCandidateId));
             if (!cand) return;
 
-            const openOutlets = state.outlets.filter(o => o.status === 'OPEN');
+            const query=normTextV4(document.getElementById('assignSearchV4').value);
+            const onlyMatches=document.getElementById('assignMatchesV4').checked;
+            const open=state.outlets.filter(o=>o.status==='OPEN');
+            const openOutlets=open.filter(o=>(!onlyMatches||candidateMatchesV4(cand,o))&&(!query||query.split(/\s+/).every(word=>[o.name,o.city,o.outletState,o.role,o.code,o.locality,o.manager].some(v=>normTextV4(v).includes(word)))))
+                .sort((a,b)=>Number(candidateMatchesV4(cand,b))-Number(candidateMatchesV4(cand,a))||Number(b.priority)-Number(a.priority));
+            document.getElementById('assignResultsV4').textContent=`${openOutlets.length} of ${open.length} open requirements`;
             const container = document.getElementById('assignOutletsChecklist');
 
             if (openOutlets.length === 0) {
-                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No open outlets available. Add an outlet requirement first.</p>`;
+                container.innerHTML = `<p class="text-xs text-slate-500 text-center py-6">No matching open requirements. Try another search or clear the filter.</p>`;
                 return;
             }
 
             container.innerHTML = openOutlets.map(out => {
                 const existing = cand.assignments.find(a => String(a.outletId) === String(out.id));
-                const isAreaMatch = out.city.toLowerCase() === cand.area.toLowerCase();
+                const isAreaMatch = areaMatchesV4(cand,out);
+                const isRoleMatch = candidateRoleMatchesV4(cand,out);
 
                 return `
                     <div class="p-3 rounded-xl border ${existing ? 'border-indigo-400 bg-indigo-50/40' : 'border-slate-200 bg-white'} flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="font-bold text-sm text-slate-900">${out.name}</span>
-                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${out.city}</span>
+                                <span class="font-bold text-sm text-slate-900">${safeV2(out.name)}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${safeV2(cleanListV4([out.city,out.outletState]).join(", "))}</span>
                                 ${isAreaMatch ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-100 text-emerald-700">Area Match</span>` : ''}
+                                ${isRoleMatch ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">Role Match</span>` : ''}
                             </div>
-                            <p class="text-xs text-slate-500 mt-0.5">${out.role} • ${formatSalaryBand(out)}/mo</p>
+                            <p class="text-xs text-slate-500 mt-0.5">${safeV2(out.role)} • ${formatSalaryBand(out)}/mo</p>
                         </div>
 
                         <div class="flex items-center gap-2">
@@ -2032,14 +2054,25 @@
             const field=(labels)=>{const m=clean.match(new RegExp('(?:^|[\\n;,])\\s*(?:'+labels+')\\s*[:=]\\s*([^\\n;,]+)','i'));return m?m[1].trim():'';};
             const phone=(clean.match(/(?:\+91[ -]?)?[6-9](?:[ -]?\d){9}(?!\d)/)||[])[0]||'';
             const loc=field('city|location|area|preferred area|शहर') || ([...CRM_LOCATIONS].sort((a,b)=>b.length-a.length).find(x=>new RegExp('(?:^|[^a-z])'+x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:$|[^a-z])','i').test(clean)) || (/\bngp\b|नागपुर/i.test(clean)?'Nagpur':''));
-            const roleText=field('role|job|position|requirement|काम')||clean;
+            const listField=labels=>{const m=clean.match(new RegExp('(?:^|[\\n;,])\\s*(?:'+labels+')\\s*[:=]\\s*([^\\n;]+)','i'));return m?m[1].split(/,\s*[^,]{1,30}:\s*/)[0].trim():'';};
+            const locationText=listField('city|location|area|preferred areas?|preferred cities|locations|शहर')||clean;
+            let remaining=locationText;
+            const locations=[];
+            for(const place of [...CRM_LOCATIONS,'Karla','Kerla'].sort((a,b)=>b.length-a.length)){
+                const escaped=place.replace(/[.*+?^$${}()|[\]\\]/g,'\\$&');
+                const re=new RegExp('(?:^|[^a-z])('+escaped+')(?=$|[^a-z])','gi');
+                if(re.test(remaining)){locations.push(normalizePlaceV4(place));remaining=remaining.replace(re,' ');}
+            }
+            if(/\bngp\b|नागपुर/i.test(locationText))locations.push('Nagpur');
+            const roleText=listField('roles?|jobs?|positions?|requirement|काम')||clean;
             const roles=[[/tandoor|तंदूर/i,'Tandoor Chef'],[/kitchen helper/i,'Kitchen Helper'],[/cook|chef|कुक|रसोइया/i,'Cook / Chef'],[/cashier/i,'Cashier'],[/accountant/i,'Accountant'],[/waiter|steward|captain/i,'Waiter / Captain / Steward'],[/house\s*keeping|dish\s*washer|cleaner|सफाई/i,'Housekeeping / Dishwasher / Cleaner'],[/manager|supervisor/i,'Manager / Supervisor'],[/delivery|rider/i,'Delivery Rider'],[/fresher/i,'Fresher'],[/caf[eé] staff/i,'Café Staff']];
-            const found=roles.filter(([r])=>r.test(roleText));
+            const found=roles.filter(([r,label])=>label==='Cook / Chef'?r.test(roleText.replace(/tandoor\s*chef/gi,'')):r.test(roleText));
+            if(/dish\s*washer/i.test(roleText)&&!/house\s*keeping|cleaner|सफाई/i.test(roleText)){const idx=found.findIndex(x=>x[1]==='Housekeeping / Dishwasher / Cleaner');if(idx>=0)found[idx]=[/dish\s*washer/i,'Dishwasher'];}
             const role=found.length===1?found[0][1]:(found.length===2&&found[0][1]==='Tandoor Chef'&&found[1][1]==='Cook / Chef'?'Tandoor Chef':'');
             const salaryText=field('salary|expected salary|offered salary|pay|वेतन|पगार') || (clean.match(/(?:salary|pay|पगार|वेतन|₹|rs\.?)\s*(?:is\s*)?[:=]?\s*([\d,.]+\s*k?(?:\s*(?:to|[-–—])\s*₹?\s*[\d,.]+\s*k?)?)/i)||[])[1]||'';
             const nums=[...salaryText.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi)].map(m=>Number(m[1].replace(/,/g,''))*(m[2]?1000:1));
             const name=field(type==='candidate'?'name|candidate|full name|नाम':'outlet|outlet name|hotel|restaurant|name|नाम') || (type==='candidate'?(clean.match(/(?:candidate name is|name is|call from)\s+([\p{L}]+(?:\s+[\p{L}]+){0,2})(?=[,;\n]|$)/iu)||[])[1]:'')||'';
-            return {name,phone,loc,role,min:nums[0]??'',max:nums[1]??nums[0]??'',age:field('age|उम्र').match(/\d+/)?.[0]||'',education:field('education|qualification|शिक्षा'),notes:field('notes|remarks'),address:field('address|locality|पता'),maps:(clean.match(/https:\/\/[^\s,;]+/g)||[]).find(x=>mapV2(x))||'',manager:field('manager|contact|manager contact')||phone,openings:field('openings|vacancies|positions|count').match(/\d+/)?.[0]||(clean.match(/\b(\d+)\s+(?:cooks?|chefs?|helpers?|waiters?|cleaners?|vacancies|positions)\b/i)||[])[1]||'',available:/ready to join today|available today|immediate joining/i.test(clean)};
+            return {name,phone,loc:normalizePlaceV4(loc),role,locations:cleanListV4(locations.length?locations:(loc?[loc]:[]),normalizePlaceV4),roles:cleanListV4(found.map(([_,v])=>v)),gender:CRM_GENDERS_V4.find(v=>normTextV4(v)===normTextV4(field('gender|sex|लिंग')))||'',outletState:CRM_STATES_V4.find(v=>normTextV4(v)===normTextV4(normalizePlaceV4(field('state|territory|राज्य'))))||'',min:nums[0]??'',max:nums[1]??nums[0]??'',age:field('age|उम्र').match(/\d+/)?.[0]||'',education:field('education|qualification|शिक्षा'),notes:field('notes|remarks'),address:field('address|locality|पता'),maps:(clean.match(/https:\/\/[^\s,;]+/g)||[]).find(x=>mapV2(x))||'',manager:field('manager|contact|manager contact')||phone,openings:field('openings|vacancies|positions|count').match(/\d+/)?.[0]||(clean.match(/\b(\d+)\s+(?:cooks?|chefs?|helpers?|waiters?|cleaners?|vacancies|positions)\b/i)||[])[1]||'',available:/ready to join today|available today|immediate joining/i.test(clean)};
         }
         function fillSampleAiPrompt(load=true){const outlet=document.getElementById('smartEntryType').value==='outlet';const box=document.getElementById('aiRawInput');const sample=outlet?'Outlet: Grand Hotel\nCity: Nagpur\nAddress: Civil Lines\nRole: Cook\nOpenings: 2\nSalary: 15000-18000\nManager: 9876543210':'Name: Rahul Sharma\nPhone: 9876543210\nLocation: Nagpur\nRole: Cook\nSalary: 12000-15000\nAge: 24\nEducation: 12th pass\nNotes: 3 years experience';box.placeholder=sample;if(load)box.value=sample;}
         async function processAiCandidateEntry(){
@@ -2048,9 +2081,9 @@
             const x=smartParse(raw,type),candidate=type==='candidate';
             const modal=candidate?'candidateModal':'outletModal';
             const form=document.querySelector('#'+modal+' form');form.reset();
-            const set=(id,value)=>{const el=document.getElementById(id);if(el.tagName==='SELECT'){const match=[...el.options].find(o=>o.value.toLowerCase()===String(value).toLowerCase());el.required=true;el.selectedIndex=match?match.index:-1;}else el.value=value;};
-            if(candidate){set('candName',x.name);set('candPhone',x.phone);set('candArea',x.loc);set('candRole',x.role);set('candSalary',x.min);set('candSalaryMax',x.max);set('candAgeV2',x.age);set('candEduV2',x.education);set('candNotesV2',x.notes||raw);document.getElementById('candActiveToday').checked=x.available;}
-            else{set('outParentV2','');set('outName',x.name);set('outCity',x.loc);set('outRole',x.role);set('outOpenings',x.openings);set('outSalary',x.min);set('outSalaryMax',x.max);set('outManager',x.manager);set('outLocality',x.address);set('outMapsV2',x.maps);set('outNotesV2',x.notes);set('outModeV2',x.maps?'maps':'manual');document.getElementById('outModeV2').dispatchEvent(new Event('change'));}
+            const set=(id,value)=>{const el=document.getElementById(id);if(el.tagName==='SELECT'){const match=[...el.options].find(o=>o.value.toLowerCase()===String(value).toLowerCase());el.required=id!=='candGender';el.selectedIndex=match?match.index:-1;}else el.value=value;};
+            if(candidate){set('candName',x.name);set('candPhone',x.phone);resetCandidatePickersV4(x.locations,x.roles);set('candGender',x.gender);set('candSalary',x.min);set('candSalaryMax',x.max);set('candAgeV2',x.age);set('candEduV2',x.education);set('candNotesV2',x.notes||raw);document.getElementById('candActiveToday').checked=x.available;}
+            else{set('outParentV2','');set('outName',x.name);set('outCity',x.locations.length===1?x.locations[0]:x.loc);suggestOutletStateV4();if(x.outletState)set('outState',x.outletState);set('outRole',x.role);set('outOpenings',x.openings);set('outSalary',x.min);set('outSalaryMax',x.max);set('outManager',x.manager);set('outLocality',x.address);set('outMapsV2',x.maps);set('outNotesV2',x.notes);set('outModeV2',x.maps?'maps':'manual');document.getElementById('outModeV2').dispatchEvent(new Event('change'));}
             closeModal('aiEntryModal');openModal(modal);showToast('Review extracted fields and fill any blanks before saving.','warning');
         }
         // =========================================================================
@@ -2075,8 +2108,10 @@
             try {
                 const fullName = document.getElementById('candName').value.trim();
                 const phone = document.getElementById('candPhone').value.trim();
-                const primaryRole = document.getElementById('candRole').value;
-                const preferredArea = document.getElementById('candArea').value;
+                const roles=pickerValuesV4(document.getElementById('candRolePicker'));
+                const areas=pickerValuesV4(document.getElementById('candAreaPicker'));
+                if(!roles.length||!areas.length){showToast('Select at least one preferred role and location.','warning');return;}
+                const primaryRole=roles[0],preferredArea=areas[0];
                 const expectedSalary = Number(document.getElementById('candSalary').value);
                 const expectedSalaryMax = Number(document.getElementById('candSalaryMax').value);
                 if (expectedSalaryMax < expectedSalary) { showToast('Maximum salary must be at least the minimum salary.', 'error'); return; }
@@ -2089,6 +2124,7 @@
                     phone: phone,
                     primary_role: primaryRole,
                     preferred_area: preferredArea,
+                    preferred_roles: roles, preferred_areas: areas, gender: document.getElementById('candGender').value || null,
                     expected_salary: expectedSalary,
                     expected_salary_max: expectedSalaryMax,
                     active_today: isAvailableToday, age: document.getElementById('candAgeV2').value ? Number(document.getElementById('candAgeV2').value) : null, education: document.getElementById('candEduV2').value, notes: document.getElementById('candNotesV2').value
@@ -2137,6 +2173,8 @@
             try {
                 const name = document.getElementById('outName').value.trim();
                 const city = document.getElementById('outCity').value;
+                const outletState=document.getElementById('outState').value;
+                if(!outletState){showToast('Select the outlet state or territory.','warning');return;}
                 const mapsMode=document.getElementById('outModeV2').value==='maps'; const maps=mapsMode?document.getElementById('outMapsV2').value.trim():null; const locality=mapsMode?'Google Maps address':document.getElementById('outLocality').value.trim(); if(!locality|| (mapsMode&&!mapV2(maps))) {showToast('Enter a valid address or Google Maps link','warning');return;}
                 const roleNeeded = document.getElementById('outRole').value;
                 const openings = Number(document.getElementById('outOpenings').value) || 1;
@@ -2148,7 +2186,7 @@
                 // Exact V5.1 `outlets` insert payload (database generates outlet_code)
                 const insertPayload = {
                     name: name,
-                    city: city,
+                    city: city, outlet_state: outletState,
                     locality: locality,
                     role_needed: roleNeeded,
                     openings: openings,
@@ -2333,8 +2371,8 @@
             m.classList.remove('flex');
         }
 
-        function openCandidateModal() { openModal('candidateModal'); }
-        function openOutletModal() { document.getElementById('outNotesV2').value=''; document.getElementById('outParentV2').value=''; openModal('outletModal'); }
+        function openCandidateModal() { document.querySelector('#candidateModal form').reset(); resetCandidatePickersV4(); openModal('candidateModal'); }
+        function openOutletModal() { document.querySelector('#outletModal form').reset(); document.getElementById('outParentV2').value=''; document.getElementById('outModeV2').dispatchEvent(new Event('change')); suggestOutletStateV4(); openModal('outletModal'); }
         function openPaymentModal() { openModal('paymentModal'); }
 
         function showToast(message, type = 'info') {
@@ -2357,12 +2395,12 @@
         let recordEditorRequest = 0;
         const editCandidateFields = [
             ['full_name','Full Name','text',2],
-            ['phone','Phone Number','tel',10], ['primary_role','Primary Role','text',1],
-            ['preferred_area','Preferred Area','text',1], ['expected_salary','Expected Salary From (₹/mo)','number',0], ['expected_salary_max','Expected Salary To (₹/mo)','number',0],
+            ['phone','Phone Number','tel',10], ['preferred_roles','Preferred Job Roles','multi',1],
+            ['preferred_areas','Preferred Cities / Areas','multi',1], ['gender','Gender','gender',0], ['expected_salary','Expected Salary From (₹/mo)','number',0], ['expected_salary_max','Expected Salary To (₹/mo)','number',0],
             ['experience_years','Experience (years)','number',0], ['age','Age','number',14], ['education','Education','text',0], ['notes','Notes','text',0]
         ];
         const editOutletFields = [
-            ['name','Outlet Name','text',2], ['city','City','text',1], ['locality','Locality','text',1],
+            ['name','Outlet Name','text',2], ['city','City','text',1], ['outlet_state','State / Territory','state',0], ['locality','Locality','text',1],
             ['role_needed','Required Role','text',1], ['openings','Total Vacancies','number',1],
             ['salary_offer','Salary Offered From (₹/mo)','number',0], ['salary_offer_max','Salary Offered To (₹/mo)','number',0], ['manager_contact','Manager Contact','text',0], ['notes','Notes','text',0], ['maps_url','Google Maps link (optional)','url',0]
         ];
@@ -2394,17 +2432,24 @@
                 for (const [key,label,type,min] of definitions) {
                     const wrapper = document.createElement('div');
                     const caption = document.createElement('label'); caption.textContent = label; caption.htmlFor = 'edit_'+key; caption.className = 'block text-xs font-semibold text-slate-600 mb-1';
-                    const isLocation = key === 'preferred_area' || key === 'city';
-                    const input = document.createElement(isLocation ? 'select' : key === 'notes' ? 'textarea' : 'input'); if (key === 'notes') input.rows = 4; input.id = 'edit_'+key;
+                    if(type==='multi'){
+                        const host=document.createElement('div');host.id='edit_'+key;
+                        const loc=key==='preferred_areas';
+                        buildPickerV4(host,loc?CRM_LOCATIONS:CRM_ROLES_V4,preferenceListV4(data[key],loc?data.preferred_area:data.primary_role,loc?normalizePlaceV4:undefined));
+                        wrapper.append(caption,host);fields.append(wrapper);continue;
+                    }
+                    const isLocation = key === 'city';
+                    const input = document.createElement(isLocation || ['gender','state'].includes(type) ? 'select' : key === 'notes' ? 'textarea' : 'input'); if (key === 'notes') input.rows = 4; input.id = 'edit_'+key;
                     if (isLocation) {
                         const options = [...CRM_LOCATIONS];
-                        if (data[key] && !options.includes(data[key])) options.unshift(data[key]);
+                        const current=normalizePlaceV4(data[key]);if (current && !options.includes(current)) options.unshift(current);
                         for (const place of options) { const option = document.createElement('option'); option.value = place; option.textContent = place; input.append(option); }
-                    } else if (key !== 'notes') { input.type = type; }
-                    input.value = data[key] ?? (key.endsWith('_salary_max') || key === 'salary_offer_max' ? data[key.slice(0,-4)] : '') ?? ''; input.required = !['manager_contact','age','education','notes','maps_url'].includes(key);
+                    } else if(type==='gender'||type==='state'){fillSelectV4(input,type==='gender'?CRM_GENDERS_V4:CRM_STATES_V4,data[key]||(type==='state'?inferStateV4(data.city):''));} else if (key !== 'notes') { input.type = type; }
+                    if(type!=='state'&&type!=='gender')input.value = isLocation ? normalizePlaceV4(data[key]) : (data[key] ?? (key.endsWith('_salary_max') || key === 'salary_offer_max' ? data[key.slice(0,-4)] : '') ?? ''); input.required = !['manager_contact','age','education','notes','maps_url','gender','outlet_state'].includes(key);
                     input.className = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500';
                     if (type === 'number') { input.min = key === 'openings' ? Math.max(1,data.filled || 0) : min; input.step = key === 'openings' ? '1' : key === 'experience_years' ? '0.1' : '0.01'; }
                     else if (min) input.minLength = min;
+                    if(key==='city')input.addEventListener('change',()=>{const st=document.getElementById('edit_outlet_state');if(st)st.value=inferStateV4(input.value);});
                     wrapper.append(caption,input); fields.append(wrapper);
                 }
                 recordEditor = {table,id,userId,data,definitions};
@@ -2421,7 +2466,18 @@
             errorBox.textContent = '';
             const changes = {};
             for (const [key,label,type,min] of definitions) {
+                if(type==='multi'){
+                    const values=pickerValuesV4(document.getElementById('edit_'+key));
+                    if(!values.length){errorBox.textContent='Select at least one '+label+'.';return;}
+                    const loc=key==='preferred_areas', legacy=loc?'preferred_area':'primary_role';
+                    const old=preferenceListV4(data[key],data[legacy],loc?normalizePlaceV4:undefined);
+                    if(JSON.stringify(values)!==JSON.stringify(old)){changes[key]=values;changes[legacy]=values[0];}
+                    continue;
+                }
                 const raw = document.getElementById('edit_'+key).value.trim();
+                if(['gender','state'].includes(type)){
+                    const value=raw||null;if(value!==(data[key]??null))changes[key]=value;continue;
+                }
                 if (key === 'age' && !raw) { if(data.age != null) changes.age=null; continue; }
                 const value = type === 'number' ? Number(raw) : raw;
                 if (type === 'number' ? (!raw || !Number.isFinite(value) || value < min) : (raw.length < min || (key === 'phone' && raw.replace(/\D/g,'').length < 10))) { errorBox.textContent = 'Please enter a valid '+label+'.'; return; }
@@ -2460,8 +2516,11 @@
         function safeV2(v){return String(v).replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));}
         function mapV2(v){return /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|(www\.)?google\.(com|co\.in)\/maps([/?]))/.test(v||'') ? `<a class="text-xs text-indigo-600" href="${safeV2(v)}" target="_blank" rel="noopener noreferrer">Open Google Maps</a>`:'';}
         async function setPriorityV2(id,value){const {error}=await supabaseClient.rpc('set_outlet_priority',{p_id:id,p_priority:value});if(error)return handleDbError('Priority',error);await syncAllFromSupabase(false);}
-        async function addRequirementV2(id){const o=state.outlets.find(x=>x.id===id);if(!o)return;openOutletModal();document.getElementById('outName').value=o.name;document.getElementById('outCity').value=o.city;document.getElementById('outLocality').value=o.locality;document.getElementById('outManager').value=o.manager;document.getElementById('outModeV2').value=o.maps?'maps':'manual';document.getElementById('outMapsV2').value=o.maps||'';document.getElementById('outParentV2').value=id;}
-        function renderV2(){const groups=new Map();for(const o of state.outlets.filter(o=>o.priority)){const k=o.parent||o.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);}document.getElementById('priorityV2').innerHTML='<h2 class="font-bold text-amber-700">★ Priority customers</h2>'+([...groups.values()].map(g=>`<div class="border-b py-2"><b>${safeV2(g[0].name)} — ${safeV2(g[0].city)}</b>${g.map(o=>`<p class="text-xs">${safeV2(o.role)}: ${Math.max(0,o.openings-o.filled)} remaining · ${safeV2(o.status)}</p>`).join('')}</div>`).join('')||'<p class="text-xs">No priority customers.</p>');const norm=v=>String(v).trim().toLowerCase();const role=v=>({'steward / waiter':'waiter / captain / steward','housekeeping':'housekeeping / dishwasher / cleaner'}[norm(v)]||norm(v));const matches=[];for(const o of state.outlets.filter(o=>o.status==='OPEN'&&o.filled<o.openings)){for(const c of state.candidates.filter(c=>c.activeToday&&norm(c.area)===norm(o.city)&&role(c.role)===role(o.role)&&c.salary<=o.salaryMax&&o.salary<=c.salaryMax)){if(!c.assignments.some(a=>a.outletId===o.id))matches.push({o,c});}}matches.sort((a,b)=>Number(b.o.priority)-Number(a.o.priority));document.getElementById('matchV2').innerHTML='<h2 class="font-bold">Smart candidate matching</h2><p class="text-xs text-slate-500">Role, location and overlapping salary bands; available candidates only.</p>'+ (matches.slice(0,100).map(({o,c})=>`<div class="border-b py-2 text-sm">${o.priority?'★ ':''}${safeV2(o.name)} · ${safeV2(o.role)} — ${safeV2(c.name)} (${safeV2(c.code)}) <button class="text-indigo-600" onclick="openMultiAssignModal('${c.id}')">Review assignments</button></div>`).join('')||'<p class="text-xs">No compatible matches.</p>');}
+        async function addRequirementV2(id){const o=state.outlets.find(x=>x.id===id);if(!o)return;openOutletModal();document.getElementById('outName').value=o.name;const cityInput=document.getElementById('outCity');if(![...cityInput.options].some(x=>x.value===o.city))cityInput.add(new Option(o.city,o.city));cityInput.value=o.city;document.getElementById('outState').value=o.outletState||inferStateV4(o.city);document.getElementById('outLocality').value=o.locality;document.getElementById('outManager').value=o.manager;document.getElementById('outModeV2').value=o.maps?'maps':'manual';document.getElementById('outModeV2').dispatchEvent(new Event('change'));document.getElementById('outMapsV2').value=o.maps||'';document.getElementById('outParentV2').value=id;}
+        function renderV2(){const groups=new Map();for(const o of state.outlets.filter(o=>o.priority)){const k=o.parent||o.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);}document.getElementById('priorityV2').innerHTML='<h2 class="font-bold text-amber-700">★ Priority customers</h2>'+([...groups.values()].map(g=>`<div class="border-b py-2"><b>${safeV2(g[0].name)} — ${safeV2(g[0].city)}</b>${g.map(o=>`<p class="text-xs">${safeV2(o.role)}: ${Math.max(0,o.openings-o.filled)} remaining · ${safeV2(o.status)}</p>`).join('')}</div>`).join('')||'<p class="text-xs">No priority customers.</p>');const matches=[];for(const o of state.outlets.filter(o=>o.status==='OPEN'&&o.filled<o.openings)){for(const c of state.candidates.filter(c=>c.activeToday&&candidateMatchesV4(c,o)&&c.salary<=o.salaryMax&&o.salary<=c.salaryMax)){if(!c.assignments.some(a=>a.outletId===o.id))matches.push({o,c});}}matches.sort((a,b)=>Number(b.o.priority)-Number(a.o.priority));document.getElementById('matchV2').innerHTML='<h2 class="font-bold">Smart candidate matching</h2><p class="text-xs text-slate-500">Role, location and overlapping salary bands; available candidates only.</p>'+ (matches.slice(0,100).map(({o,c})=>`<div class="border-b py-2 text-sm">${o.priority?'★ ':''}${safeV2(o.name)} · ${safeV2(o.role)} — ${safeV2(c.name)} (${safeV2(c.code)}) <button class="text-indigo-600" onclick="openMultiAssignModal('${c.id}')">Review assignments</button></div>`).join('')||'<p class="text-xs">No compatible matches.</p>');}
+        resetCandidatePickersV4();
+        fillSelectV4(document.getElementById('outState'),CRM_STATES_V4,'','Select state / territory');
+        suggestOutletStateV4();
         window.onload = bootstrapAuthSession;
     </script>
 </body>
