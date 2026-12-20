@@ -178,7 +178,7 @@
                     <i class="fa-solid fa-users"></i> Active Pool & Multi-Assign
                 </button>
                 <button onclick="switchTab('joined')" id="tab-joined" class="nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
-                    <i class="fa-solid fa-file-circle-check"></i> Joined Sheet & History
+                    <i class="fa-solid fa-file-circle-check"></i> Assignment & Joining History
                 </button>
                 <button onclick="switchTab('payments')" id="tab-payments" class="nav-tab px-3.5 py-2 rounded-xl text-slate-300 hover:bg-slate-700/60 flex items-center gap-2 transition">
                     <i class="fa-solid fa-indian-rupee-sign"></i> Payments & Ledger
@@ -534,12 +534,55 @@
         <!-- TAB 4: JOINED CANDIDATES DATE-WISE SHEET                              -->
         <!-- ===================================================================== -->
         <div id="view-joined" class="tab-view hidden space-y-5">
-            <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+            <section class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-wrap justify-between items-start gap-3 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-indigo-600"></i> Assignment &amp; Joining History</h2>
+                        <p class="text-xs text-slate-500 mt-1">Assignments, arrival pings, acknowledgments, removals and confirmed joinings. Times shown in IST.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" onclick="syncAllFromSupabase(true)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700"><i class="fa-solid fa-rotate mr-1"></i> Refresh</button>
+                        <button type="button" onclick="exportHistoryV5()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold px-3 py-2 rounded-xl">Export History</button>
+                        <button type="button" onclick="document.getElementById('joinedSheetPanelV5').scrollIntoView({behavior:'smooth'})" class="bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-2 rounded-xl">Joined Sheet <i class="fa-solid fa-arrow-down ml-1"></i></button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4">
+                    <div class="rounded-xl border border-indigo-100 bg-indigo-50 p-3"><p class="text-xs text-indigo-700 font-semibold">Assignments</p><p id="histAssignedV5" class="text-xl font-extrabold text-indigo-900">0</p></div>
+                    <div class="rounded-xl border border-amber-100 bg-amber-50 p-3"><p class="text-xs text-amber-700 font-semibold">Arrival Pings</p><p id="histPingV5" class="text-xl font-extrabold text-amber-900">0</p></div>
+                    <div class="rounded-xl border border-emerald-100 bg-emerald-50 p-3"><p class="text-xs text-emerald-700 font-semibold">Confirmed Joinings</p><p id="histJoinedV5" class="text-xl font-extrabold text-emerald-900">0</p></div>
+                    <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><p class="text-xs text-slate-600 font-semibold">Removed / Other Updates</p><p id="histOtherV5" class="text-xl font-extrabold text-slate-800">0</p></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-4">
+                    <label class="text-xs font-semibold text-slate-600">Search<input id="historySearchV5" type="search" oninput="resetHistoryPageV5()" placeholder="Name, ID, outlet, role, staff…" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></label>
+                    <label class="text-xs font-semibold text-slate-600">Event<select id="historyTypeV5" onchange="resetHistoryPageV5()" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-xs"><option value="ALL">All events</option><option value="ASSIGNED">Assigned</option><option value="PING">Arrival ping</option><option value="ACK">Ping acknowledged</option><option value="JOINED">Joined</option><option value="REMOVED">Assignment removed</option><option value="STATUS">Status changed</option></select></label>
+                    <label class="text-xs font-semibold text-slate-600">Date (IST)<input id="historyDateV5" type="date" onchange="resetHistoryPageV5()" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-xs"></label>
+                    <label class="text-xs font-semibold text-slate-600">Recorded by<select id="historyActorV5" onchange="resetHistoryPageV5()" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-xs"><option value="ALL">All staff activity</option><option value="MINE">My activity</option></select></label>
+                </div>
+                <div class="flex flex-wrap justify-between items-center gap-2 mt-3">
+                    <p id="historyCountV5" class="text-xs text-slate-500" aria-live="polite"></p>
+                    <button type="button" onclick="clearHistoryFiltersV5()" class="text-xs font-bold text-indigo-600 hover:underline">Clear filters</button>
+                </div>
+                <p id="historyWarningV5" role="status" class="hidden mt-3 text-xs text-amber-800 bg-amber-50 border border-amber-100 rounded-lg p-2"></p>
+                <div class="overflow-x-auto mt-3">
+                    <table class="w-full text-left border-collapse text-xs min-w-[850px]">
+                        <thead><tr class="bg-slate-100 text-slate-600 uppercase">
+                            <th class="p-3 rounded-tl-xl">Date &amp; Time</th><th class="p-3">Event</th><th class="p-3">Candidate / ID</th><th class="p-3">Outlet / Area / Role</th><th class="p-3">Recorded By</th><th class="p-3 rounded-tr-xl">Details</th>
+                        </tr></thead>
+                        <tbody id="historyRowsV5" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                    <button id="historyPrevV5" type="button" onclick="moveHistoryPageV5(-1)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold disabled:opacity-40">Previous</button>
+                    <span id="historyPageV5" class="text-xs font-semibold text-slate-600"></span>
+                    <button id="historyNextV5" type="button" onclick="moveHistoryPageV5(1)" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-semibold disabled:opacity-40">Next</button>
+                </div>
+            </section>
+            <div id="joinedSheetPanelV5" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
                     <div>
                         <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
                             <i class="fa-solid fa-table-list text-emerald-600"></i>
-                            Joined Candidates Sheet (Date-Wise Master Record)
+                            Confirmed Joined Candidates
                         </h2>
                         <p class="text-xs text-slate-500">When a candidate joins an outlet, they automatically exit the active pool and populate here with date-wise history.</p>
                     </div>
@@ -985,9 +1028,11 @@
             }
         });
 
-        const CRM_LOCATIONS = ["Agartala", "Ahmednagar (Ahilyanagar)", "Akola", "Alibag", "Amravati", "Beed", "Betul (Madhya Pradesh)", "Bhandara", "Chandrapur", "Chhatrapati Sambhajinagar", "Chhattisgarh", "Chhindwara", "Dhule", "Dubai", "Gadchiroli", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Hingoli", "Hyderabad", "Indore", "Jaipur", "Jalna", "Jharkhand", "Kalyan", "Kerala", "Karnataka", "Kolhapur", "Konkan", "Latur", "Lonavala", "Mahabaleshwar", "Mumbai", "Nagpur", "Nashik", "Navi Mumbai", "Panchgani", "Pandharpur", "Panvel", "Pune", "Punjab", "Raigad", "Rajasthan", "Ratnagiri", "Sangli", "Satara", "Shegaon", "Solapur", "Tamil Nadu", "Thane", "Uttar Pradesh", "Vadodara", "Yavatmal"];
+        const CRM_BASE_LOCATIONS = ["Agartala", "Ahmednagar (Ahilyanagar)", "Akola", "Alibag", "Amravati", "Beed", "Betul (Madhya Pradesh)", "Bhandara", "Chandrapur", "Chhatrapati Sambhajinagar", "Chhattisgarh", "Chhindwara", "Dhule", "Dubai", "Gadchiroli", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Hingoli", "Hyderabad", "Indore", "Jaipur", "Jalna", "Jharkhand", "Kalyan", "Kerala", "Karnataka", "Kolhapur", "Konkan", "Latur", "Lonavala", "Mahabaleshwar", "Mumbai", "Nagpur", "Nashik", "Navi Mumbai", "Panchgani", "Pandharpur", "Panvel", "Pune", "Punjab", "Raigad", "Rajasthan", "Ratnagiri", "Sangli", "Satara", "Shegaon", "Solapur", "Tamil Nadu", "Thane", "Uttar Pradesh", "Vadodara", "Yavatmal"];
         const CRM_ROLES_V4 = ["Kitchen Helper","Cook / Chef","Cashier","Accountant","Waiter / Captain / Steward","Fresher","Housekeeping / Dishwasher / Cleaner","Dishwasher","Manager / Supervisor","Café Staff","Tandoor Chef","Steward / Waiter","Housekeeping","Delivery Rider"];
         const CRM_STATES_V4 = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Dubai (UAE)","Other / International"];
+        const INDIA_STATES_V5 = CRM_STATES_V4.filter(v=>!['Dubai (UAE)','Other / International'].includes(v));
+        const CRM_LOCATIONS = [...new Set([...CRM_BASE_LOCATIONS,...INDIA_STATES_V5])].sort((a,b)=>a.localeCompare(b,'en'));
         const CRM_GENDERS_V4 = ["Male","Female","Other","Prefer not to say"];
         const normTextV4 = v => String(v??'').trim().toLowerCase();
         const normalizePlaceV4 = v => /^(karla|kerla|kerala)$/i.test(String(v??'').trim()) ? 'Kerala' : String(v??'').trim();
@@ -1071,6 +1116,9 @@
         }
 
         function showLoginScreen(errorMsg = '') {
+            currentUser=null;currentProfile=null;syncAgainV5=false;
+            for(const key of Object.keys(state))state[key]=key==='historyWarningV5'?'':[];
+            if(realtimeChannel){supabaseClient.removeChannel(realtimeChannel);realtimeChannel=null;}
             document.getElementById('protectedAppShell').classList.add('hidden');
             document.getElementById('protectedAppShell').classList.remove('flex');
             document.getElementById('authGateOverlay').classList.remove('hidden');
@@ -1206,6 +1254,10 @@
             outlets: [],
             candidates: [],
             assignments: [],
+            allCandidates: [],
+            activityHistoryV5: [],
+            historyRowsV5: [],
+            historyWarningV5: '',
             joinedCandidates: [],
             activeHistory: [],
             payments: [],
@@ -1215,6 +1267,7 @@
 
         let realtimeChannel = null;
         let isSyncing = false;
+        let syncAgainV5 = false;
 
         function normOutlet(row) {
             return {
@@ -1271,8 +1324,10 @@
         }
 
         async function syncAllFromSupabase(showFeedback = false) {
-            if (isSyncing || !currentUser) return;
+            if (!currentUser) return;
+            if (isSyncing) { syncAgainV5=true; return; }
             isSyncing = true;
+            const syncedUserV5=currentUser.id;
 
             try {
                 const [
@@ -1282,17 +1337,20 @@
                     joinedRes,
                     paymentsRes,
                     notifsRes,
-                    logsRes
+                    logsRes,
+                    historyResV5
                 ] = await Promise.all([
                     fetchAllV3('outlets'),
                     fetchAllV3('candidates'),
                     fetchAllV3('candidate_assignments'),
-                    supabaseClient.from('joined_candidates').select('*').order('created_at', { ascending: false }),
+                    fetchAllV3('joined_candidates'),
                     supabaseClient.from('payments').select('*').order('created_at', { ascending: false }),
                     supabaseClient.from('notifications').select('*').order('created_at', { ascending: false }).limit(30),
-                    supabaseClient.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(40)
+                    supabaseClient.from('activity_logs').select('*').order('created_at', { ascending: false }).limit(40),
+                    fetchHistoryV5()
                 ]);
 
+                if(currentUser?.id!==syncedUserV5)return;
                 if (outletsRes.error) handleDbError('Load Outlets', outletsRes.error);
                 if (candidatesRes.error) handleDbError('Load Candidates', candidatesRes.error);
                 if (assignmentsRes.error) handleDbError('Load Assignments', assignmentsRes.error);
@@ -1301,13 +1359,11 @@
                 if (notifsRes.error) handleDbError('Load Notifications', notifsRes.error);
                 if (logsRes.error) handleDbError('Load Activity Logs', logsRes.error);
 
-                const rawAssignments = assignmentsRes.data || [];
+                const rawAssignments = assignmentsRes.error ? state.assignments : (assignmentsRes.data || []);
                 state.assignments = rawAssignments;
-                state.outlets = (outletsRes.data || []).map(normOutlet);
-
-                state.candidates = (candidatesRes.data || [])
-                    .map(c => normCandidate(c, rawAssignments))
-                    .filter(c => c.status !== 'JOINED');
+                if(!outletsRes.error)state.outlets = (outletsRes.data || []).map(normOutlet);
+                if(!candidatesRes.error)state.allCandidates = (candidatesRes.data || []).map(c => normCandidate(c,rawAssignments));
+                state.candidates = state.allCandidates.filter(c => c.status !== 'JOINED');
 
                 state.outlets.forEach(o => {
                     const arrivedIds = rawAssignments
@@ -1316,8 +1372,10 @@
                     o.arrivedCandidates = arrivedIds;
                 });
 
-                state.joinedCandidates = (joinedRes.data || []).map(j => ({
+                if(!joinedRes.error)state.joinedCandidates = (joinedRes.data || []).map(j => ({
                     id: j.id,
+                    candidateUuid: j.candidate_id, outletUuid: j.outlet_id,
+                    createdAt: j.created_at, confirmedBy: j.confirmed_by,
                     joinDate: j.join_date || (j.created_at ? j.created_at.split('T')[0] : todayStr),
                     candidateId: j.candidate_code || j.candidate_id || '',
                     name: j.candidate_name || j.full_name || '',
@@ -1329,6 +1387,11 @@
                     salary: Number(j.agreed_salary ?? 0),
                     feeStatus: j.fee_status || (j.placement_fee ? `₹${Number(j.placement_fee).toLocaleString('en-IN')}` : 'Recorded')
                 }));
+
+                if(!historyResV5.error)state.activityHistoryV5=historyResV5.data||[];
+                state.historyWarningV5 = historyResV5.error||assignmentsRes.error||joinedRes.error||candidatesRes.error||outletsRes.error
+                    ? 'Some cloud history could not be refreshed. Available records are shown; click Refresh to retry.' : '';
+                state.historyRowsV5=assembleHistoryV5(state.activityHistoryV5,state.assignments,state.joinedCandidates,state.allCandidates,state.outlets);
 
                 state.payments = (paymentsRes.data || []).map(p => ({
                     id: p.id,
@@ -1357,12 +1420,13 @@
 
                 if (String(currentProfile?.role || '').toLowerCase() === 'admin') {
                     const profRes = await supabaseClient.from('profiles').select('*').order('created_at', { ascending: false });
+                    if(currentUser?.id!==syncedUserV5)return;
                     if (profRes.error) {
                         handleDbError('Load Staff Profiles', profRes.error);
                     } else {
                         state.staffProfiles = profRes.data || [];
                     }
-                }
+                } else {state.staffProfiles=[];}
 
                 renderAllViews();
                 if (showFeedback) showToast('Cloud data synchronized with Supabase.', 'success');
@@ -1370,6 +1434,7 @@
                 handleDbError('Cloud Sync', err);
             } finally {
                 isSyncing = false;
+                if(syncAgainV5){syncAgainV5=false;if(currentUser)syncAllFromSupabase(false);}
             }
         }
 
@@ -1383,6 +1448,7 @@
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'joined_candidates' }, () => syncAllFromSupabase(false))
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => syncAllFromSupabase(false))
                 .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, () => syncAllFromSupabase(false))
+                .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'activity_logs' }, () => syncAllFromSupabase(false))
                 .subscribe();
         }
 
@@ -1398,6 +1464,7 @@
             renderOutletsView();
             renderCandidatesView();
             renderJoinedView();
+            renderHistoryV5();
             renderPaymentsView();
             renderNotifications();
             renderAdminView();
@@ -1914,6 +1981,148 @@
         // =========================================================================
         // 6. TAB 4 & 5: JOINED SHEET & PAYMENTS LEDGER
         // =========================================================================
+        // Assignment and joining timeline. Existing database logs provide original
+        // ping and joining timestamps; current records provide legacy fallback events.
+        const HISTORY_ACTIONS_V5=['ASSIGNMENT_CREATED','ASSIGNMENT_REMOVED','ASSIGNMENT_STATUS_CHANGED','ARRIVAL_PING','PING_ACKNOWLEDGED','JOINED_CONFIRMED'];
+        const HISTORY_KIND_V5={ASSIGNMENT_CREATED:'ASSIGNED',ASSIGNMENT_REMOVED:'REMOVED',ASSIGNMENT_STATUS_CHANGED:'STATUS',ARRIVAL_PING:'PING',PING_ACKNOWLEDGED:'ACK',JOINED_CONFIRMED:'JOINED'};
+        const HISTORY_LABEL_V5={ASSIGNED:'Assigned',PING:'Arrival ping',ACK:'Ping acknowledged',JOINED:'Joined',REMOVED:'Assignment removed',STATUS:'Status changed'};
+        const HISTORY_COLOR_V5={ASSIGNED:'bg-indigo-100 text-indigo-800',PING:'bg-amber-100 text-amber-800',ACK:'bg-sky-100 text-sky-800',JOINED:'bg-emerald-100 text-emerald-800',REMOVED:'bg-rose-100 text-rose-800',STATUS:'bg-slate-100 text-slate-700'};
+        let historyPageV5=1;
+        const HISTORY_PAGE_SIZE_V5=50;
+        async function fetchHistoryV5(){
+            const rows=[];
+            for(let start=0;;start+=500){
+                const res=await supabaseClient.from('activity_logs')
+                    .select('id,actor_id,action_type,description,candidate_id,outlet_id,metadata,created_at')
+                    .in('action_type',HISTORY_ACTIONS_V5)
+                    .order('created_at',{ascending:false}).order('id').range(start,start+499);
+                if(res.error)return res;
+                rows.push(...(res.data||[]));
+                if((res.data||[]).length<500)return {data:rows,error:null};
+            }
+        }
+        function historyActorNameV5(actor){
+            if(!actor)return 'Not recorded';
+            if(actor===currentUser?.id)return 'You'+(currentProfile?.full_name?' · '+currentProfile.full_name:'');
+            const p=state.staffProfiles.find(x=>x.id===actor);
+            return p?.full_name||p?.email||'Staff '+String(actor).slice(0,8);
+        }
+        function assembleHistoryV5(logs,assignments,joined,candidates,outlets){
+            const cm=new Map(candidates.map(c=>[String(c.id),c]));
+            const om=new Map(outlets.map(o=>[String(o.id),o]));
+            const jm=new Map(joined.map(j=>[String(j.candidateUuid),j]));
+            const pair=(c,o)=>String(c||'')+'|'+String(o||'');
+            const recordedAssigned=new Set(),recordedPing=new Set(),recordedJoin=new Set();
+            const rows=[];
+            function make({id,type,at,actor,candidateId,outletId,meta={},details='',fallback=false}){
+                const c=cm.get(String(candidateId)),o=om.get(String(outletId)),j=jm.get(String(candidateId));
+                // Only use a joined-record outlet snapshot when the event refers to that outlet.
+                const jo=j&&String(j.outletUuid)===String(outletId)?j:null;
+                return {id,type,at,actor,candidateId,outletId,
+                    candidate:meta.candidate_name||c?.name||j?.name||(candidateId?'Candidate':'—'),
+                    code:meta.candidate_code||c?.code||j?.candidateId||'',
+                    outlet:meta.outlet_name||jo?.outletName||o?.name||(outletId?'Outlet':'—'),
+                    city:normalizePlaceV4(meta.city||jo?.city||o?.city||''),
+                    role:meta.role||jo?.role||o?.role||'',
+                    outletCode:o?.code||'',
+                    details,fallback};
+            }
+            for(const l of logs){
+                const type=HISTORY_KIND_V5[l.action_type];if(!type)continue;
+                const m=l.metadata&&typeof l.metadata==='object'?l.metadata:{};
+                if(type==='ASSIGNED'&&m.assignment_id)recordedAssigned.add(String(m.assignment_id));
+                if(type==='PING')recordedPing.add(pair(l.candidate_id,l.outlet_id));
+                if(type==='JOINED')recordedJoin.add(pair(l.candidate_id,l.outlet_id));
+                rows.push(make({id:'log-'+l.id,type,at:l.created_at,actor:l.actor_id,
+                    candidateId:l.candidate_id,outletId:l.outlet_id,meta:m,details:l.description||HISTORY_LABEL_V5[type]}));
+            }
+            for(const a of assignments){
+                if(!recordedAssigned.has(String(a.id))){
+                    rows.push(make({id:'assignment-'+a.id,type:'ASSIGNED',at:a.created_at,actor:a.assigned_by,candidateId:a.candidate_id,outletId:a.outlet_id,
+                        details:'Existing assignment record · current status: '+String(a.status||'SENT_FOR_TRIAL').replaceAll('_',' '),fallback:true}));
+                }
+                if(a.arrived_at&&!recordedPing.has(pair(a.candidate_id,a.outlet_id))){
+                    rows.push(make({id:'ping-'+a.id,type:'PING',at:a.arrived_at,actor:null,candidateId:a.candidate_id,outletId:a.outlet_id,
+                        details:'Arrival timestamp from existing assignment; ping actor was not recorded.',fallback:true}));
+                }
+            }
+            for(const j of joined){
+                if(recordedJoin.has(pair(j.candidateUuid,j.outletUuid)))continue;
+                rows.push(make({id:'joined-'+j.id,type:'JOINED',at:j.createdAt||j.joinDate,actor:j.confirmedBy,candidateId:j.candidateUuid,outletId:j.outletUuid,
+                    meta:{candidate_name:j.name,candidate_code:j.candidateId,outlet_name:j.outletName,city:j.city,role:j.role},
+                    details:'Confirmed joined · Agreed salary ₹'+Number(j.salary||0).toLocaleString('en-IN'),fallback:true}));
+            }
+            return rows.sort((a,b)=>(Date.parse(b.at)||0)-(Date.parse(a.at)||0)||String(a.id).localeCompare(String(b.id)));
+        }
+        function historyDateV5(value){
+            if(!value)return '';
+            if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+            const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+            const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+            const part=key=>parts.find(x=>x.type===key)?.value;
+            return [part('year'),part('month'),part('day')].join('-');
+        }
+        function historyTimeV5(value){
+            if(!value||/^\d{4}-\d{2}-\d{2}$/.test(value))return '';
+            const d=new Date(value);if(!Number.isFinite(d.getTime()))return '';
+            return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(d);
+        }
+        function filteredHistoryV5(){
+            const q=normTextV4(document.getElementById('historySearchV5').value);
+            const type=document.getElementById('historyTypeV5').value;
+            const date=document.getElementById('historyDateV5').value;
+            const actor=document.getElementById('historyActorV5').value;
+            return state.historyRowsV5.filter(r=>(type==='ALL'||r.type===type)&&(!date||historyDateV5(r.at)===date)&&(actor!=='MINE'||(r.actor&&r.actor===currentUser?.id))&&
+                (!q||q.split(/\s+/).every(word=>[r.candidate,r.code,r.outlet,r.outletCode,r.city,r.role,r.details,HISTORY_LABEL_V5[r.type],historyActorNameV5(r.actor)].some(v=>normTextV4(v).includes(word)))));
+        }
+        function resetHistoryPageV5(){historyPageV5=1;renderHistoryV5();}
+        function moveHistoryPageV5(delta){historyPageV5+=delta;renderHistoryV5();}
+        function clearHistoryFiltersV5(){
+            document.getElementById('historySearchV5').value='';document.getElementById('historyTypeV5').value='ALL';
+            document.getElementById('historyDateV5').value='';document.getElementById('historyActorV5').value='ALL';resetHistoryPageV5();
+        }
+        function renderHistoryV5(){
+            const tbody=document.getElementById('historyRowsV5');if(!tbody)return;
+            const rows=filteredHistoryV5(), totals={ASSIGNED:0,PING:0,JOINED:0,OTHER:0};
+            for(const r of rows){if(Object.hasOwn(totals,r.type))totals[r.type]++;else totals.OTHER++;}
+            for(const [id,n] of [['histAssignedV5',totals.ASSIGNED],['histPingV5',totals.PING],['histJoinedV5',totals.JOINED],['histOtherV5',totals.OTHER]])document.getElementById(id).textContent=n;
+            const totalPages=Math.max(1,Math.ceil(rows.length/HISTORY_PAGE_SIZE_V5));
+            historyPageV5=Math.min(totalPages,Math.max(1,historyPageV5));
+            const start=(historyPageV5-1)*HISTORY_PAGE_SIZE_V5;
+            const page=rows.slice(start,start+HISTORY_PAGE_SIZE_V5);
+            document.getElementById('historyCountV5').textContent=rows.length?`${start+1}–${start+page.length} of ${rows.length} matching events`:'0 matching events';
+            document.getElementById('historyPageV5').textContent=`Page ${historyPageV5} of ${totalPages}`;
+            document.getElementById('historyPrevV5').disabled=historyPageV5===1;
+            document.getElementById('historyNextV5').disabled=historyPageV5===totalPages;
+            const warn=document.getElementById('historyWarningV5');
+            warn.textContent=state.historyWarningV5;warn.classList.toggle('hidden',!state.historyWarningV5);
+            tbody.innerHTML=page.length?page.map(r=>`<tr class="hover:bg-slate-50">
+                <td class="p-3 whitespace-nowrap"><span class="font-semibold text-slate-800">${safeV2(historyDateV5(r.at)||'Not recorded')}</span><span class="block text-slate-500">${safeV2(historyTimeV5(r.at))}</span></td>
+                <td class="p-3"><span class="inline-block px-2 py-1 rounded-lg font-bold ${HISTORY_COLOR_V5[r.type]}">${HISTORY_LABEL_V5[r.type]}</span></td>
+                <td class="p-3"><span class="font-semibold text-slate-800">${safeV2(r.candidate)}</span><span class="block text-slate-500">${safeV2(r.code)}</span></td>
+                <td class="p-3"><span class="font-semibold text-slate-800">${safeV2(r.outlet)}</span><span class="block text-slate-500">${safeV2([r.city,r.role].filter(Boolean).join(' · '))}</span></td>
+                <td class="p-3 text-slate-700">${safeV2(historyActorNameV5(r.actor))}</td>
+                <td class="p-3 text-slate-600 min-w-[220px] max-w-[320px] break-words">${safeV2(r.details)}${r.fallback?'<span class="block text-[10px] text-slate-400 mt-1">Existing record</span>':''}</td>
+            </tr>`).join(''):'<tr><td colspan="6" class="py-10 text-center text-slate-500">No matching assignment or joining events.</td></tr>';
+        }
+        function csvCellV5(value){
+            let v=String(value??'');if(/^[\s\u0000-\u001f]*[=+\-@]/.test(v))v="'"+v;
+            return '"'+v.replaceAll('"','""')+'"';
+        }
+        function downloadCsvV5(name,headers,rows){
+            const csv=[headers,...rows].map(row=>row.map(csvCellV5).join(',')).join('\r\n');
+            const url=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+            const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+            showToast('CSV export ready.','success');
+        }
+        function exportHistoryV5(){
+            const rows=filteredHistoryV5();
+            if(!rows.length){showToast('No matching history to export.','warning');return;}
+            downloadCsvV5('Assignment_Joining_History_'+todayStr+'.csv',
+                ['Date (IST)','Time (IST)','Event','Candidate','Candidate ID','Outlet','Area','Job role','Recorded by','Details'],
+                rows.map(r=>[historyDateV5(r.at),historyTimeV5(r.at),HISTORY_LABEL_V5[r.type],r.candidate,r.code,r.outlet,r.city,r.role,historyActorNameV5(r.actor),r.details]));
+        }
+
         function renderJoinedView() {
             const dateFilter = document.getElementById('joinedDateFilter').value;
             const rows = dateFilter
@@ -1928,44 +2137,34 @@
 
             tbody.innerHTML = rows.map(j => `
                 <tr class="hover:bg-slate-50 transition">
-                    <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${j.joinDate}</td>
+                    <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">${safeV2(j.joinDate)}</td>
                     <td class="py-3 px-4">
-                        <span class="font-bold text-slate-900">${j.name}</span>
-                        <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">${j.candidateId}</span>
+                        <span class="font-bold text-slate-900">${safeV2(j.name)}</span>
+                        <span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-200 text-slate-700">${safeV2(j.candidateId)}</span>
                     </td>
                     <td class="py-3 px-4 text-xs text-slate-600">
-                        <span class="font-semibold text-indigo-600 block">${j.uniqueTag}</span>
-                        <span>📞 ${j.phone}</span>
+                        <span class="font-semibold text-indigo-600 block">${safeV2(j.uniqueTag)}</span>
+                        <span>📞 ${safeV2(j.phone)}</span>
                     </td>
                     <td class="py-3 px-4">
-                        <span class="font-semibold text-slate-800">${j.outletName}</span>
-                        <span class="block text-xs text-slate-500">${j.city}</span>
+                        <span class="font-semibold text-slate-800">${safeV2(j.outletName)}</span>
+                        <span class="block text-xs text-slate-500">${safeV2(j.city)}</span>
                     </td>
-                    <td class="py-3 px-4 text-xs font-medium text-slate-700">${j.role}</td>
+                    <td class="py-3 px-4 text-xs font-medium text-slate-700">${safeV2(j.role)}</td>
                     <td class="py-3 px-4 font-semibold text-slate-900">₹${Number(j.salary).toLocaleString('en-IN')}</td>
                     <td class="py-3 px-4">
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">${j.feeStatus}</span>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">${safeV2(j.feeStatus)}</span>
                     </td>
                 </tr>
             `).join('');
         }
 
         function exportJoinedCSV() {
-            const headers = ['Join Date', 'Candidate ID', 'Name', 'Identifier Tag', 'Phone', 'Outlet', 'City', 'Role', 'Salary', 'Fee Status'];
-            const lines = [headers.join(',')];
-            state.joinedCandidates.forEach(j => {
-                lines.push([
-                    j.joinDate, j.candidateId, `"${j.name}"`, `"${j.uniqueTag}"`,
-                    j.phone, `"${j.outletName}"`, j.city, `"${j.role}"`, j.salary, `"${j.feeStatus}"`
-                ].join(','));
-            });
-            const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `Joined_Candidates_Sheet_${todayStr}.csv`;
-            a.click();
-            showToast('Joined Candidates CSV exported!', 'success');
+            const date=document.getElementById('joinedDateFilter').value;
+            const rows=state.joinedCandidates.filter(j=>!date||j.joinDate===date);
+            downloadCsvV5('Joined_Candidates_Sheet_'+todayStr+'.csv',
+                ['Join Date','Candidate ID','Name','Identifier Tag','Phone','Outlet','City','Role','Salary','Fee Status'],
+                rows.map(j=>[j.joinDate,j.candidateId,j.name,j.uniqueTag,j.phone,j.outletName,j.city,j.role,j.salary,j.feeStatus]));
         }
 
         function renderPaymentsView() {
@@ -2518,6 +2717,13 @@
         async function setPriorityV2(id,value){const {error}=await supabaseClient.rpc('set_outlet_priority',{p_id:id,p_priority:value});if(error)return handleDbError('Priority',error);await syncAllFromSupabase(false);}
         async function addRequirementV2(id){const o=state.outlets.find(x=>x.id===id);if(!o)return;openOutletModal();document.getElementById('outName').value=o.name;const cityInput=document.getElementById('outCity');if(![...cityInput.options].some(x=>x.value===o.city))cityInput.add(new Option(o.city,o.city));cityInput.value=o.city;document.getElementById('outState').value=o.outletState||inferStateV4(o.city);document.getElementById('outLocality').value=o.locality;document.getElementById('outManager').value=o.manager;document.getElementById('outModeV2').value=o.maps?'maps':'manual';document.getElementById('outModeV2').dispatchEvent(new Event('change'));document.getElementById('outMapsV2').value=o.maps||'';document.getElementById('outParentV2').value=id;}
         function renderV2(){const groups=new Map();for(const o of state.outlets.filter(o=>o.priority)){const k=o.parent||o.id;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(o);}document.getElementById('priorityV2').innerHTML='<h2 class="font-bold text-amber-700">★ Priority customers</h2>'+([...groups.values()].map(g=>`<div class="border-b py-2"><b>${safeV2(g[0].name)} — ${safeV2(g[0].city)}</b>${g.map(o=>`<p class="text-xs">${safeV2(o.role)}: ${Math.max(0,o.openings-o.filled)} remaining · ${safeV2(o.status)}</p>`).join('')}</div>`).join('')||'<p class="text-xs">No priority customers.</p>');const matches=[];for(const o of state.outlets.filter(o=>o.status==='OPEN'&&o.filled<o.openings)){for(const c of state.candidates.filter(c=>c.activeToday&&candidateMatchesV4(c,o)&&c.salary<=o.salaryMax&&o.salary<=c.salaryMax)){if(!c.assignments.some(a=>a.outletId===o.id))matches.push({o,c});}}matches.sort((a,b)=>Number(b.o.priority)-Number(a.o.priority));document.getElementById('matchV2').innerHTML='<h2 class="font-bold">Smart candidate matching</h2><p class="text-xs text-slate-500">Role, location and overlapping salary bands; available candidates only.</p>'+ (matches.slice(0,100).map(({o,c})=>`<div class="border-b py-2 text-sm">${o.priority?'★ ':''}${safeV2(o.name)} · ${safeV2(o.role)} — ${safeV2(c.name)} (${safeV2(c.code)}) <button class="text-indigo-600" onclick="openMultiAssignModal('${c.id}')">Review assignments</button></div>`).join('')||'<p class="text-xs">No compatible matches.</p>');}
+        for(const id of ['filterOutletArea','candidateAreaFilter','outCity']){
+            const el=document.getElementById(id),old=el.value,all=[...el.options].find(o=>o.value==='ALL');
+            el.replaceChildren();
+            if(all)el.add(new Option(all.textContent,'ALL'));
+            for(const name of CRM_LOCATIONS){const opt=new Option(name,name);if(id==='outCity'&&name==='Thane')opt.defaultSelected=true;el.add(opt);}
+            el.value=old;
+        }
         resetCandidatePickersV4();
         fillSelectV4(document.getElementById('outState'),CRM_STATES_V4,'','Select state / territory');
         suggestOutletStateV4();
