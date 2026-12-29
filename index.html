@@ -568,7 +568,7 @@
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 mt-4">
                     <label class="text-xs font-semibold text-slate-600">Search<input id="historySearchV5" type="search" oninput="resetHistoryPageV5()" placeholder="Name, ID, outlet, role, staff…" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500"></label>
-                    <label class="text-xs font-semibold text-slate-600">Event<select id="historyTypeV5" onchange="resetHistoryPageV5()" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-xs"><option value="ALL">All events</option><option value="ASSIGNED">Assigned</option><option value="PING">Arrival ping</option><option value="ACK">Ping acknowledged</option><option value="JOINED">Joined</option><option value="REMOVED">Assignment removed</option><option value="STATUS">Status changed</option><option value="REJECTED">Rejected</option></select></label>
+                    <label class="text-xs font-semibold text-slate-600">Event<select id="historyTypeV5" onchange="resetHistoryPageV5()" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-xs"><option value="ALL">All events</option><option value="ASSIGNED">Assigned</option><option value="PING">Arrival ping</option><option value="ACK">Ping acknowledged</option><option value="JOINED">Joined</option><option value="REMOVED">Assignment removed</option><option value="STATUS">Status changed</option><option value="REJECTED">Rejected</option><option value="RESTORED">Rejection undone</option></select></label>
                     <label class="text-xs font-semibold text-slate-600">Date (IST)<input id="historyDateV5" type="date" onchange="resetHistoryPageV5()" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-xs"></label>
                     <label class="text-xs font-semibold text-slate-600">Recorded by<select id="historyActorV5" onchange="resetHistoryPageV5()" class="mt-1 w-full border border-slate-300 rounded-xl p-2 text-xs"><option value="ALL">All staff activity</option><option value="MINE">My activity</option></select></label>
                 </div>
@@ -1901,7 +1901,7 @@
                                                         <span class="block text-[10px] font-semibold text-indigo-600">Status: ${a.status.replaceAll('_', ' ')}</span>
                                                     </div>
                                                     <div class="flex items-center gap-1.5">
-                                                        ${assignmentClosedV6(a)?'<span class="text-xs font-semibold text-slate-500">Closed assignment</span>':`<button onclick="pingOutletArrival('${c.id}', '${out.id}')" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-2xs transition" title="Blink outlet card on live board">
+                                                        ${assignmentClosedV6(a)?(a.status==='REJECTED'?restoreButtonV8(a.id):'<span class="text-xs font-semibold text-slate-500">Closed assignment</span>'):`<button onclick="pingOutletArrival('${c.id}', '${out.id}')" class="bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-2xs transition" title="Blink outlet card on live board">
                                                             <i class="fa-solid fa-bell"></i> Ping Arrival
                                                         </button>
                                                         <button onclick="confirmCandidateJoined('${c.id}', '${out.id}')" class="bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shadow-2xs transition">
@@ -1967,7 +1967,7 @@
                         </div>
 
                         <div class="flex items-center gap-2">
-                            ${existing&&assignmentClosedV6(existing)?`<span class="text-xs font-bold text-rose-700">${safeV2(existing.status.replaceAll('_',' '))}</span>`:existing ? `
+                            ${existing&&assignmentClosedV6(existing)?`<span class="text-xs font-bold text-rose-700">${safeV2(existing.status.replaceAll('_',' '))}</span>${existing.status==='REJECTED'?restoreButtonV8(existing.id):''}`:existing ? `
                                 <button onclick="pingOutletArrival('${cand.id}', '${out.id}')" class="text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white px-3 py-1.5 rounded-xl">
                                     <i class="fa-solid fa-bell"></i> Ping Arrival
                                 </button>
@@ -2075,10 +2075,10 @@
         // =========================================================================
         // Assignment and joining timeline. Existing database logs provide original
         // ping and joining timestamps; current records provide legacy fallback events.
-        const HISTORY_ACTIONS_V5=['ASSIGNMENT_CREATED','ASSIGNMENT_REMOVED','ASSIGNMENT_STATUS_CHANGED','ASSIGNMENT_REJECTED','ARRIVAL_PING','PING_ACKNOWLEDGED','JOINED_CONFIRMED'];
-        const HISTORY_KIND_V5={ASSIGNMENT_CREATED:'ASSIGNED',ASSIGNMENT_REMOVED:'REMOVED',ASSIGNMENT_STATUS_CHANGED:'STATUS',ASSIGNMENT_REJECTED:'REJECTED',ARRIVAL_PING:'PING',PING_ACKNOWLEDGED:'ACK',JOINED_CONFIRMED:'JOINED'};
-        const HISTORY_LABEL_V5={ASSIGNED:'Assigned',PING:'Arrival ping',ACK:'Ping acknowledged',JOINED:'Joined',REMOVED:'Assignment removed',STATUS:'Status changed',REJECTED:'Rejected'};
-        const HISTORY_COLOR_V5={ASSIGNED:'bg-indigo-100 text-indigo-800',PING:'bg-amber-100 text-amber-800',ACK:'bg-sky-100 text-sky-800',JOINED:'bg-emerald-100 text-emerald-800',REMOVED:'bg-rose-100 text-rose-800',STATUS:'bg-slate-100 text-slate-700',REJECTED:'bg-rose-100 text-rose-800'};
+        const HISTORY_ACTIONS_V5=['ASSIGNMENT_CREATED','ASSIGNMENT_REMOVED','ASSIGNMENT_STATUS_CHANGED','ASSIGNMENT_REJECTED','ASSIGNMENT_RESTORED','ARRIVAL_PING','PING_ACKNOWLEDGED','JOINED_CONFIRMED'];
+        const HISTORY_KIND_V5={ASSIGNMENT_CREATED:'ASSIGNED',ASSIGNMENT_REMOVED:'REMOVED',ASSIGNMENT_STATUS_CHANGED:'STATUS',ASSIGNMENT_REJECTED:'REJECTED',ASSIGNMENT_RESTORED:'RESTORED',ARRIVAL_PING:'PING',PING_ACKNOWLEDGED:'ACK',JOINED_CONFIRMED:'JOINED'};
+        const HISTORY_LABEL_V5={ASSIGNED:'Assigned',PING:'Arrival ping',ACK:'Ping acknowledged',JOINED:'Joined',REMOVED:'Assignment removed',STATUS:'Status changed',REJECTED:'Rejected',RESTORED:'Rejection undone'};
+        const HISTORY_COLOR_V5={ASSIGNED:'bg-indigo-100 text-indigo-800',PING:'bg-amber-100 text-amber-800',ACK:'bg-sky-100 text-sky-800',JOINED:'bg-emerald-100 text-emerald-800',REMOVED:'bg-rose-100 text-rose-800',STATUS:'bg-slate-100 text-slate-700',REJECTED:'bg-rose-100 text-rose-800',RESTORED:'bg-emerald-100 text-emerald-800'};
         let historyPageV5=1;
         const HISTORY_PAGE_SIZE_V5=50;
         async function fetchHistoryV5(){
@@ -2105,7 +2105,7 @@
             const jm=new Map(joined.map(j=>[String(j.candidateUuid),j]));
             const pair=(c,o)=>String(c||'')+'|'+String(o||'');
             const recordedAssigned=new Set(),recordedPing=new Set(),recordedJoin=new Set(),recordedReject=new Set(),rejectedWithoutAssign=new Set();
-            const rows=[];
+            const rows=[],restoredLogs=[];
             function make({id,type,at,actor,candidateId,outletId,meta={},details='',fallback=false}){
                 const c=cm.get(String(candidateId)),o=om.get(String(outletId)),j=jm.get(String(candidateId));
                 // Only use a joined-record outlet snapshot when the event refers to that outlet.
@@ -2122,13 +2122,34 @@
             }
             for(const l of logs){
                 const m=l.metadata&&typeof l.metadata==='object'?l.metadata:{};
-                const type=['ASSIGNED','STATUS'].includes(HISTORY_KIND_V5[l.action_type])&&m.status==='REJECTED'?'REJECTED':HISTORY_KIND_V5[l.action_type];if(!type)continue;
+                let type=HISTORY_KIND_V5[l.action_type];if(!type)continue;
+                if(['ASSIGNED','STATUS'].includes(type)&&m.status==='REJECTED')type='REJECTED';
+                if(type==='STATUS'&&m.previous_status==='REJECTED'&&m.status==='SENT_FOR_TRIAL')type='RESTORED';
+                if(type==='RESTORED'){
+                    restoredLogs.push({l,m});
+                    // Do not invent an original assignment for legacy rows created as rejected.
+                    if(m.assignment_id)recordedAssigned.add(String(m.assignment_id));
+                }
                 if(type==='REJECTED'&&m.assignment_id){recordedReject.add(String(m.assignment_id));if(m.created_without_assignment||l.action_type==='ASSIGNMENT_CREATED')rejectedWithoutAssign.add(String(m.assignment_id));}
                 if(type==='ASSIGNED'&&m.assignment_id)recordedAssigned.add(String(m.assignment_id));
                 if(type==='PING')recordedPing.add(pair(l.candidate_id,l.outlet_id));
                 if(type==='JOINED')recordedJoin.add(pair(l.candidate_id,l.outlet_id));
                 rows.push(make({id:'log-'+l.id,type,at:l.created_at,actor:l.actor_id,
-                    candidateId:l.candidate_id,outletId:l.outlet_id,meta:m,details:(l.description||HISTORY_LABEL_V5[type])+(type==='REJECTED'&&m.remarks?' · '+m.remarks:'')}));
+                    candidateId:l.candidate_id,outletId:l.outlet_id,meta:m,details:(l.description||HISTORY_LABEL_V5[type])+(type==='REJECTED'&&m.remarks?' · '+m.remarks:type==='RESTORED'&&m.previous_rejection_reason?' · Previous rejection reason: '+m.previous_rejection_reason:'')}));
+            }
+            for(const {l,m} of restoredLogs){
+                if(!m.assignment_id||!m.previous_rejected_at)continue;
+                const key=String(m.assignment_id);
+                if(!recordedReject.has(key)){
+                    rows.push(make({id:'prior-reject-'+l.id,type:'REJECTED',at:m.previous_rejected_at,actor:null,
+                        candidateId:l.candidate_id,outletId:l.outlet_id,meta:m,details:m.previous_rejection_reason||'Previous rejection preserved during restoration.',fallback:true}));
+                    recordedReject.add(key);
+                }
+                if(m.previous_arrived_at&&!recordedPing.has(pair(l.candidate_id,l.outlet_id))){
+                    rows.push(make({id:'prior-ping-'+l.id,type:'PING',at:m.previous_arrived_at,actor:null,
+                        candidateId:l.candidate_id,outletId:l.outlet_id,meta:m,details:'Earlier arrival timestamp preserved during restoration; actor not recorded.',fallback:true}));
+                    recordedPing.add(pair(l.candidate_id,l.outlet_id));
+                }
             }
             for(const a of assignments){
                 if(!recordedAssigned.has(String(a.id))&&!rejectedWithoutAssign.has(String(a.id))&&a.status!=='REJECTED'){
@@ -2929,7 +2950,51 @@
         function rejectedSectionV6(o,group){
             const rows=rejectionRowsV6(group);
             return `<div class="border-t border-slate-200 pt-3"><div class="flex flex-wrap items-center justify-between gap-2"><h5 class="text-xs font-bold text-rose-800">Rejected candidates (${rows.length})</h5><button onclick="openRejectV6('${o.id}')" class="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-100 rounded-lg px-2 py-1.5">+ Add rejected candidate</button></div>
-              ${rows.length?`<details class="mt-2 text-xs"><summary class="cursor-pointer text-slate-600">View rejected candidates</summary><div class="mt-2 space-y-1.5 max-h-60 overflow-auto">${rows.map(a=>{const c=candidateByIdV6(a.candidate_id),j=outletByIdV6(a.outlet_id);return `<div class="rounded-lg border border-rose-100 bg-rose-50/50 p-2"><div class="flex gap-2 justify-between"><div><b>${safeV2(c?.name||'Candidate')}</b> <span class="text-slate-500">${safeV2(c?.code||'')}</span><p class="text-indigo-600">☎ ${phoneLabelV6(c?.phone)}</p></div><span class="text-slate-500">${safeV2(historyDateV5(a.updated_at||a.created_at))}</span></div><p class="text-slate-600">${safeV2(j?.role||'Job requirement')}</p><p class="mt-1 whitespace-pre-wrap break-words text-slate-700">${safeV2(a.remarks||'No rejection reason recorded.')}</p></div>`;}).join('')}</div></details>`:'<p class="text-xs text-slate-400 mt-2">No rejected candidates recorded.</p>'}</div>`;
+              ${rows.length?`<details class="mt-2 text-xs"><summary class="cursor-pointer text-slate-600">View rejected candidates</summary><div class="mt-2 space-y-1.5 max-h-60 overflow-auto">${rows.map(a=>{const c=candidateByIdV6(a.candidate_id),j=outletByIdV6(a.outlet_id);return `<div class="rounded-lg border border-rose-100 bg-rose-50/50 p-2"><div class="flex gap-2 justify-between"><div><b>${safeV2(c?.name||'Candidate')}</b> <span class="text-slate-500">${safeV2(c?.code||'')}</span><p class="text-indigo-600">☎ ${phoneLabelV6(c?.phone)}</p></div><span class="text-slate-500">${safeV2(historyDateV5(a.updated_at||a.created_at))}</span></div><p class="text-slate-600">${safeV2(j?.role||'Job requirement')}</p><p class="mt-1 whitespace-pre-wrap break-words text-slate-700">${safeV2(a.remarks||'No rejection reason recorded.')}</p><div class="mt-2 flex justify-end">${restoreButtonV8(a.id)}</div></div>`;}).join('')}</div></details>`:'<p class="text-xs text-slate-400 mt-2">No rejected candidates recorded.</p>'}</div>`;
+        }
+        const restoringV8=new Set();
+        function restoreStateV8(id){
+            const a=state.assignments.find(x=>String(x.id)===String(id));
+            if(!a||a.status!=='REJECTED')return {reason:'This assignment is no longer rejected.'};
+            const c=candidateByIdV6(a.candidate_id),o=outletByIdV6(a.outlet_id);
+            if(!c||c.status==='JOINED')return {reason:'Candidate already joined or unavailable.'};
+            if(!o||o.status!=='OPEN'||o.filled>=o.openings)return {reason:'Reopen the requirement or add a vacancy first.'};
+            if(!currentProfile?.is_active)return {reason:'Active staff access required.'};
+            return {a,c,o};
+        }
+        function restoreButtonV8(id){
+            const x=restoreStateV8(id);
+            if(x.reason)return `<span class="text-[11px] text-slate-500">${safeV2(x.reason)}</span>`;
+            return `<button type="button" data-restore-id="${safeV2(id)}" onclick="undoRejectionV8('${safeV2(id)}',this)" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-lg px-2.5 py-1.5 text-xs font-bold disabled:opacity-50" ${restoringV8.has(id)?'disabled':''}>${restoringV8.has(id)?'Restoring…':'Undo Rejection'}</button>`;
+        }
+        async function undoRejectionV8(id,button){
+            if(restoringV8.has(id))return;
+            const x=restoreStateV8(id);
+            if(x.reason)return showToast(x.reason,'warning');
+            const {a,c,o}=x;
+            if(!confirm('Restore '+c.name+' for '+o.name+' ('+o.role+')? The assignment will return to Sent for Trial. This does not confirm joining.'))return;
+            const userId=currentUser?.id;
+            restoringV8.add(id);
+            if(button){button.disabled=true;button.textContent='Restoring…';}
+            try{
+                const {error}=await supabaseClient.rpc('staffflow_unreject_candidate_v8',{
+                    p_assignment_id:a.id,p_expected_updated_at:a.updated_at||null
+                });
+                if(error)return handleDbError('Undo rejection',error);
+                if(currentUser?.id!==userId)return;
+                // Wait for a pre-existing read so the new status is fetched after the successful write.
+                while(isSyncing&&currentUser?.id===userId)await new Promise(r=>setTimeout(r,80));
+                if(currentUser?.id!==userId)return;
+                await syncAllFromSupabase(false);
+                showToast('Rejection undone. Candidate is assigned again (Sent for Trial).','success');
+            }catch(err){handleDbError('Undo rejection',err);}
+            finally{
+                restoringV8.delete(id);
+                if(button){button.disabled=false;button.textContent='Undo Rejection';}
+                if(currentUser?.id===userId&&state.assignments.some(x=>x.id===id&&x.status==='REJECTED')){
+                    for(const b of document.querySelectorAll('[data-restore-id]'))if(b.dataset.restoreId===id){b.disabled=false;b.textContent='Undo Rejection';}
+                }
+            }
         }
         let receiptOutletV6=null,linkPaymentV6=null,rejectRootV6=null;
         const elV6=id=>document.getElementById(id);
