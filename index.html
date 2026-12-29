@@ -401,6 +401,20 @@
                             <option value="Steward / Waiter">Steward / Waiter</option>
                             <option value="Housekeeping">Housekeeping</option>
                             <option value="Delivery Rider">Delivery Rider</option>
+                            <option value="Indian Chef">Indian Chef</option>
+                            <option value="South Indian Chef">South Indian Chef</option>
+                            <option value="Chinese Chef">Chinese Chef</option>
+                            <option value="Home Cook">Home Cook</option>
+                            <option value="Barista">Barista</option>
+                            <option value="Continental Chef">Continental Chef</option>
+                            <option value="Maharashtrian Chef">Maharashtrian Chef</option>
+                            <option value="North Indian Chef">North Indian Chef</option>
+                            <option value="Saoji Chef">Saoji Chef</option>
+                            <option value="Italian Chef">Italian Chef</option>
+                            <option value="Dim Sum Chef">Dim Sum Chef</option>
+                            <option value="Shawarma Cook">Shawarma Cook</option>
+                            <option value="Tandoor Cook">Tandoor Cook</option>
+                            <option value="Roti Maker">Roti Maker</option>
                         </select>
                     </div>
                     <div>
@@ -914,6 +928,20 @@
                             <option value="Steward / Waiter">Steward / Waiter</option>
                             <option value="Housekeeping">Housekeeping</option>
                             <option value="Delivery Rider">Delivery Rider</option>
+                            <option value="Indian Chef">Indian Chef</option>
+                            <option value="South Indian Chef">South Indian Chef</option>
+                            <option value="Chinese Chef">Chinese Chef</option>
+                            <option value="Home Cook">Home Cook</option>
+                            <option value="Barista">Barista</option>
+                            <option value="Continental Chef">Continental Chef</option>
+                            <option value="Maharashtrian Chef">Maharashtrian Chef</option>
+                            <option value="North Indian Chef">North Indian Chef</option>
+                            <option value="Saoji Chef">Saoji Chef</option>
+                            <option value="Italian Chef">Italian Chef</option>
+                            <option value="Dim Sum Chef">Dim Sum Chef</option>
+                            <option value="Shawarma Cook">Shawarma Cook</option>
+                            <option value="Tandoor Cook">Tandoor Cook</option>
+                            <option value="Roti Maker">Roti Maker</option>
                         </select>
                     </div>
                 </div>
@@ -1078,7 +1106,7 @@
         });
 
         const CRM_BASE_LOCATIONS = ["Agartala", "Ahmednagar (Ahilyanagar)", "Akola", "Alibag", "Amravati", "Beed", "Betul (Madhya Pradesh)", "Bhandara", "Chandrapur", "Chhatrapati Sambhajinagar", "Chhattisgarh", "Chhindwara", "Dhule", "Dubai", "Gadchiroli", "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Hingoli", "Hyderabad", "Indore", "Jaipur", "Jalna", "Jharkhand", "Kalyan", "Kerala", "Karnataka", "Kolhapur", "Konkan", "Latur", "Lonavala", "Mahabaleshwar", "Mumbai", "Nagpur", "Nashik", "Navi Mumbai", "Panchgani", "Pandharpur", "Panvel", "Pune", "Punjab", "Raigad", "Rajasthan", "Ratnagiri", "Sangli", "Satara", "Shegaon", "Solapur", "Tamil Nadu", "Thane", "Uttar Pradesh", "Vadodara", "Yavatmal"];
-        const CRM_ROLES_V4 = ["Kitchen Helper","Cook / Chef","Cashier","Accountant","Waiter / Captain / Steward","Fresher","Housekeeping / Dishwasher / Cleaner","Dishwasher","Manager / Supervisor","Café Staff","Tandoor Chef","Steward / Waiter","Housekeeping","Delivery Rider"];
+        const CRM_ROLES_V4 = ["Kitchen Helper","Cook / Chef","Cashier","Accountant","Waiter / Captain / Steward","Fresher","Housekeeping / Dishwasher / Cleaner","Dishwasher","Manager / Supervisor","Café Staff","Tandoor Chef","Steward / Waiter","Housekeeping","Delivery Rider","Indian Chef","South Indian Chef","Chinese Chef","Home Cook","Barista","Continental Chef","Maharashtrian Chef","North Indian Chef","Saoji Chef","Italian Chef","Dim Sum Chef","Shawarma Cook","Tandoor Cook","Roti Maker"];
         const CRM_STATES_V4 = ["Andaman and Nicobar Islands","Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chandigarh","Chhattisgarh","Dadra and Nagar Haveli and Daman and Diu","Delhi","Goa","Gujarat","Haryana","Himachal Pradesh","Jammu and Kashmir","Jharkhand","Karnataka","Kerala","Ladakh","Lakshadweep","Madhya Pradesh","Maharashtra","Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Puducherry","Punjab","Rajasthan","Sikkim","Tamil Nadu","Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal","Dubai (UAE)","Other / International"];
         const INDIA_STATES_V5 = CRM_STATES_V4.filter(v=>!['Dubai (UAE)','Other / International'].includes(v));
         const CRM_LOCATIONS = [...new Set([...CRM_BASE_LOCATIONS,...INDIA_STATES_V5])].sort((a,b)=>a.localeCompare(b,'en'));
@@ -1110,8 +1138,14 @@
             const input=document.getElementById('outState');
             input.value=inferStateV4(document.getElementById('outCity').value);
         }
+        function roleKeyV7(value) {
+            const v=normTextV4(value).replace(/\s+/g,' ');
+            if (v==='tandoor cook'||v==='tandoori chef'||v==='tandoori cook') return 'tandoor chef';
+            if (v==='dimsum chef'||v==='dim-sum chef') return 'dim sum chef';
+            return v;
+        }
         function roleMatchesV4(a,b) {
-            a=normTextV4(a);b=normTextV4(b);
+            a=roleKeyV7(a);b=roleKeyV7(b);
             const waiter=v=>v==='steward / waiter'?'waiter / captain / steward':v;
             const group='housekeeping / dishwasher / cleaner';
             const members=['housekeeping','dishwasher','cleaner','dish washer'];
@@ -1732,7 +1766,7 @@
 
             const filtered = state.outlets.filter(o => {
                 const matchArea = area === 'ALL' || o.city.toLowerCase() === area.toLowerCase();
-                const matchRole = role === 'ALL' || o.role.toLowerCase() === role.toLowerCase();
+                const matchRole = role === 'ALL' || roleKeyV7(o.role) === roleKeyV7(role);
                 const matchStatus = status === 'ALL' || o.status === status;
                 const matchSearch = !search ||
                     o.name.toLowerCase().includes(search) ||
@@ -2313,6 +2347,47 @@
             recognition.start();
         }
 
+        function parseRolesV7(roleText) {
+            let remaining=String(roleText||'');
+            const specific=[
+                [/\bsouth\s+indian\s+(?:chefs?|cooks?)\b/i,'South Indian Chef'],
+                [/\bnorth\s+indian\s+(?:chefs?|cooks?)\b/i,'North Indian Chef'],
+                [/\bmaharashtrian\s+(?:chefs?|cooks?)\b/i,'Maharashtrian Chef'],
+                [/\bindian\s+(?:chefs?|cooks?)\b/i,'Indian Chef'],
+                [/\bchinese\s+(?:chefs?|cooks?)\b/i,'Chinese Chef'],
+                [/\bhome\s+cooks?\b/i,'Home Cook'],
+                [/\bbaristas?\b/i,'Barista'],
+                [/\bcontinental\s+(?:chefs?|cooks?)\b/i,'Continental Chef'],
+                [/\bsaoji\s+(?:chefs?|cooks?)\b/i,'Saoji Chef'],
+                [/\bitalian\s+(?:chefs?|cooks?)\b/i,'Italian Chef'],
+                [/\bdim[\s-]*sum\s+(?:chefs?|cooks?)\b/i,'Dim Sum Chef'],
+                [/\bshawarma\s+(?:chefs?|cooks?)\b/i,'Shawarma Cook'],
+                [/\btandoor(?:i)?\s+cooks?\b/i,'Tandoor Cook'],
+                [/\btandoor(?:i)?(?:\s+chefs?)?\b|तंदूर/i,'Tandoor Chef'],
+                [/\broti\s*makers?\b/i,'Roti Maker']
+            ];
+            // Process a longer specialty as a unit, not an additional generic chef position.
+            const results=[];
+            for(const [re,label] of specific){
+                if(re.test(remaining)){
+                    results.push(label);
+                    remaining=remaining.replace(new RegExp(re.source,'gi'),' ');
+                }
+            }
+            const basic=[
+                [/kitchen helper/i,'Kitchen Helper'],[/\b(?:cooks?|chefs?)\b|कुक|रसोइया/i,'Cook / Chef'],
+                [/cashier/i,'Cashier'],[/accountant/i,'Accountant'],
+                [/waiter|steward|captain/i,'Waiter / Captain / Steward'],
+                [/house\s*keeping|dish\s*washer|cleaner|सफाई/i,'Housekeeping / Dishwasher / Cleaner'],
+                [/manager|supervisor/i,'Manager / Supervisor'],[/delivery|rider/i,'Delivery Rider'],
+                [/fresher/i,'Fresher'],[/caf[eé] staff/i,'Café Staff']
+            ];
+            for(const [re,label] of basic){
+                if(re.test(remaining))results.push(label==='Housekeeping / Dishwasher / Cleaner'&&/dish\s*washer/i.test(remaining)&&!/house\s*keeping|cleaner|सफाई/i.test(remaining)?'Dishwasher':label);
+            }
+            return cleanListV4(results);
+        }
+
         function smartParse(text, type) {
             const clean=text.replace(/[०-९]/g,c=>String('०१२३४५६७८९'.indexOf(c)));
             const field=(labels)=>{const m=clean.match(new RegExp('(?:^|[\\n;,])\\s*(?:'+labels+')\\s*[:=]\\s*([^\\n;,]+)','i'));return m?m[1].trim():'';};
@@ -2329,14 +2404,12 @@
             }
             if(/\bngp\b|नागपुर/i.test(locationText))locations.push('Nagpur');
             const roleText=listField('roles?|jobs?|positions?|requirement|काम')||clean;
-            const roles=[[/tandoor|तंदूर/i,'Tandoor Chef'],[/kitchen helper/i,'Kitchen Helper'],[/cook|chef|कुक|रसोइया/i,'Cook / Chef'],[/cashier/i,'Cashier'],[/accountant/i,'Accountant'],[/waiter|steward|captain/i,'Waiter / Captain / Steward'],[/house\s*keeping|dish\s*washer|cleaner|सफाई/i,'Housekeeping / Dishwasher / Cleaner'],[/manager|supervisor/i,'Manager / Supervisor'],[/delivery|rider/i,'Delivery Rider'],[/fresher/i,'Fresher'],[/caf[eé] staff/i,'Café Staff']];
-            const found=roles.filter(([r,label])=>label==='Cook / Chef'?r.test(roleText.replace(/tandoor\s*chef/gi,'')):r.test(roleText));
-            if(/dish\s*washer/i.test(roleText)&&!/house\s*keeping|cleaner|सफाई/i.test(roleText)){const idx=found.findIndex(x=>x[1]==='Housekeeping / Dishwasher / Cleaner');if(idx>=0)found[idx]=[/dish\s*washer/i,'Dishwasher'];}
-            const role=found.length===1?found[0][1]:(found.length===2&&found[0][1]==='Tandoor Chef'&&found[1][1]==='Cook / Chef'?'Tandoor Chef':'');
+            const parsedRoles=parseRolesV7(roleText);
+            const role=parsedRoles.length===1?parsedRoles[0]:'';
             const salaryText=field('salary|expected salary|offered salary|pay|वेतन|पगार') || (clean.match(/(?:salary|pay|पगार|वेतन|₹|rs\.?)\s*(?:is\s*)?[:=]?\s*([\d,.]+\s*k?(?:\s*(?:to|[-–—])\s*₹?\s*[\d,.]+\s*k?)?)/i)||[])[1]||'';
             const nums=[...salaryText.matchAll(/(\d[\d,]*(?:\.\d+)?)\s*(k)?/gi)].map(m=>Number(m[1].replace(/,/g,''))*(m[2]?1000:1));
             const name=field(type==='candidate'?'name|candidate|full name|नाम':'outlet|outlet name|hotel|restaurant|name|नाम') || (type==='candidate'?(clean.match(/(?:candidate name is|name is|call from)\s+([\p{L}]+(?:\s+[\p{L}]+){0,2})(?=[,;\n]|$)/iu)||[])[1]:'')||'';
-            return {name,phone,loc:normalizePlaceV4(loc),role,locations:cleanListV4(locations.length?locations:(loc?[loc]:[]),normalizePlaceV4),roles:cleanListV4(found.map(([_,v])=>v)),gender:CRM_GENDERS_V4.find(v=>normTextV4(v)===normTextV4(field('gender|sex|लिंग')))||'',outletState:CRM_STATES_V4.find(v=>normTextV4(v)===normTextV4(normalizePlaceV4(field('state|territory|राज्य'))))||'',min:nums[0]??'',max:nums[1]??nums[0]??'',age:field('age|उम्र').match(/\d+/)?.[0]||'',education:field('education|qualification|शिक्षा'),notes:field('notes|remarks'),address:field('address|locality|पता'),maps:(clean.match(/https:\/\/[^\s,;]+/g)||[]).find(x=>mapV2(x))||'',manager:field('manager|contact|manager contact')||phone,openings:field('openings|vacancies|positions|count').match(/\d+/)?.[0]||(clean.match(/\b(\d+)\s+(?:cooks?|chefs?|helpers?|waiters?|cleaners?|vacancies|positions)\b/i)||[])[1]||'',available:/ready to join today|available today|immediate joining/i.test(clean)};
+            return {name,phone,loc:normalizePlaceV4(loc),role,locations:cleanListV4(locations.length?locations:(loc?[loc]:[]),normalizePlaceV4),roles:parsedRoles,gender:CRM_GENDERS_V4.find(v=>normTextV4(v)===normTextV4(field('gender|sex|लिंग')))||'',outletState:CRM_STATES_V4.find(v=>normTextV4(v)===normTextV4(normalizePlaceV4(field('state|territory|राज्य'))))||'',min:nums[0]??'',max:nums[1]??nums[0]??'',age:field('age|उम्र').match(/\d+/)?.[0]||'',education:field('education|qualification|शिक्षा'),notes:field('notes|remarks'),address:field('address|locality|पता'),maps:(clean.match(/https:\/\/[^\s,;]+/g)||[]).find(x=>mapV2(x))||'',manager:field('manager|contact|manager contact')||phone,openings:field('openings|vacancies|positions|count').match(/\d+/)?.[0]||(clean.match(/\b(\d+)\s+(?:cooks?|chefs?|helpers?|waiters?|cleaners?|vacancies|positions)\b/i)||[])[1]||'',available:/ready to join today|available today|immediate joining/i.test(clean)};
         }
         function fillSampleAiPrompt(load=true){const outlet=document.getElementById('smartEntryType').value==='outlet';const box=document.getElementById('aiRawInput');const sample=outlet?'Outlet: Grand Hotel\nCity: Nagpur\nAddress: Civil Lines\nRole: Cook\nOpenings: 2\nSalary: 15000-18000\nManager: 9876543210':'Name: Rahul Sharma\nPhone: 9876543210\nLocation: Nagpur\nRole: Cook\nSalary: 12000-15000\nAge: 24\nEducation: 12th pass\nNotes: 3 years experience';box.placeholder=sample;if(load)box.value=sample;}
         async function processAiCandidateEntry(){
@@ -2671,7 +2744,7 @@
         ];
         const editOutletFields = [
             ['name','Outlet Name','text',2], ['city','City','text',1], ['outlet_state','State / Territory','state',0], ['locality','Locality','text',1],
-            ['role_needed','Required Role','text',1], ['openings','Total Vacancies','number',1],
+            ['role_needed','Required Role','role',1], ['openings','Total Vacancies','number',1],
             ['salary_offer','Salary Offered From (₹/mo)','number',0], ['salary_offer_max','Salary Offered To (₹/mo)','number',0], ['manager_contact','Manager Contact','text',0], ['notes','Notes','text',0], ['maps_url','Google Maps link (optional)','url',0]
         ];
         function cancelRecordEditor() {
@@ -2714,6 +2787,12 @@
                         const options = [...CRM_LOCATIONS];
                         const current=normalizePlaceV4(data[key]);if (current && !options.includes(current)) options.unshift(current);
                         for (const place of options) { const option = document.createElement('option'); option.value = place; option.textContent = place; input.append(option); }
+                    } else if(type==='role'){
+                        input.type='text';
+                        const roleList=document.createElement('datalist');roleList.id='editRoleSuggestionsV7';
+                        input.setAttribute('list',roleList.id);
+                        for(const role of CRM_ROLES_V4)roleList.append(new Option(role,role));
+                        wrapper.append(roleList);
                     } else if(type==='gender'||type==='state'){fillSelectV4(input,type==='gender'?CRM_GENDERS_V4:CRM_STATES_V4,data[key]||(type==='state'?inferStateV4(data.city):''));} else if (key !== 'notes') { input.type = type; }
                     if(type!=='state'&&type!=='gender')input.value = isLocation ? normalizePlaceV4(data[key]) : (data[key] ?? (key.endsWith('_salary_max') || key === 'salary_offer_max' ? data[key.slice(0,-4)] : '') ?? ''); input.required = !['manager_contact','age','education','notes','maps_url','gender','outlet_state'].includes(key);
                     input.className = 'w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-indigo-500';
